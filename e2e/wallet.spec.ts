@@ -98,7 +98,7 @@ test('creates a wallet, shows the phrase once, and derives five addresses', asyn
   await expect(page.getByTestId('mnemonic')).toHaveCount(0);
 });
 
-test.fixme('locks, survives a reload, and refuses the wrong passphrase', async ({ page }) => {
+test('locks, survives a reload, and refuses the wrong passphrase', async ({ page }) => {
   await createWallet(page);
   await useMockNode(page, node!.url);
   await page.getByRole('button', { name: 'Lock' }).click();
@@ -115,7 +115,7 @@ test.fixme('locks, survives a reload, and refuses the wrong passphrase', async (
   await expect(page.getByTestId('card-btc')).toBeVisible();
 });
 
-test.fixme('reads balances from the configured node, signs locally, broadcasts, and journals', async ({ page }) => {
+test('reads balances from the configured node, signs locally, broadcasts, and journals', async ({ page }) => {
   await useMockNodeAfterCreate(page);
 
   await expect(page.getByTestId('balance-eth')).toContainText('1', { timeout: 20_000 });
@@ -130,6 +130,8 @@ test.fixme('reads balances from the configured node, signs locally, broadcasts, 
   await expect(page.getByTestId('sent')).toContainText('0xabababab');
 
   await page.getByRole('button', { name: 'history' }).click();
+  // History opens on the first account (Bitcoin); the transaction was sent on Ethereum.
+  await page.locator('main select').selectOption('eth');
   await expect(page.getByText('0xabababab', { exact: false })).toBeVisible();
 
   // The wallet never called anything but the configured node.
@@ -137,7 +139,7 @@ test.fixme('reads balances from the configured node, signs locally, broadcasts, 
   expect(node!.broadcasts).toHaveLength(1);
 });
 
-test.fixme('labels a public endpoint as third-party and a local one as your node', async ({ page }) => {
+test('labels a public endpoint as third-party and a local one as your node', async ({ page }) => {
   await useMockNodeAfterCreate(page);
   await page.getByRole('button', { name: 'settings' }).click();
   // The endpoint this wallet was pointed at is the local mock, so it is labelled as the user's node.

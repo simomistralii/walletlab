@@ -11,18 +11,17 @@
 | 4 | Chain adapters and local signing (EVM, Bitcoin, Solana) | Done, mock-node tests green |
 | 5 | WalletClient facade: settings, journal, auto-lock, send flow | Done, tests green |
 | 6 | UI: onboarding, unlock, dashboard, send, history, settings | Done |
-| 7 | Browser tests with Playwright | **In progress** — 1 of 4 flows green; the rest need test-side fixes |
+| 7 | Browser tests with Playwright | Done — 5 flows green |
 | 8 | Documentation: spec, architecture, security, derivation, manual checklist | Done |
 | 9 | Publish (GitHub, then PyPI-equivalent packaging if wanted) | Not started |
 
 ## Known gaps, in the order they should be closed
 
-1. **Playwright flows.** The three failing flows are test-side: strict-mode locator collisions, an assertion that expected a third-party label for a local mock endpoint, and a send-flow wait. The product path they exercise already passes in the integration tests.
-2. **Real devnet verification.** No Bitcoin Core, Anvil or `solana-test-validator` binary exists in the build environment. The manual checklist in `MANUAL-TESTING.md` is what proves acceptance by a real node.
-3. **History depth.** EVM history is `eth_getLogs` over a bounded window plus the local journal; Bitcoin history is the journal plus `getrawtransaction`. A node-side indexer (`electrs`, `squid`) or a wallet-enabled Core would improve this, and both are the user's own infrastructure, so they do not violate the no-third-party rule.
-4. **Address discovery.** Only index 0 per chain is derived. An HD scan would help wallets created elsewhere.
-5. **Bundle size.** ~800 kB minified in one chunk. Code-split the three chain SDKs behind dynamic imports.
-6. **ERC-20 / SPL transfers.** Read-only detection exists for ERC-20 (`eth_getLogs`); sending tokens is not implemented.
+1. **Real devnet verification.** No Bitcoin Core, Anvil or `solana-test-validator` binary exists in the build environment. The manual checklist in `MANUAL-TESTING.md` is what proves acceptance by a real node.
+2. **History depth.** EVM history is `eth_getLogs` over a bounded window plus the local journal; Bitcoin history is the journal plus `getrawtransaction`. A node-side indexer (`electrs`, `squid`) or a wallet-enabled Core would improve this, and both are the user's own infrastructure, so they do not violate the no-third-party rule.
+3. **Address discovery.** Only index 0 per chain is derived. An HD scan would help wallets created elsewhere.
+4. **Bundle size.** ~800 kB minified in one chunk. Code-split the three chain SDKs behind dynamic imports.
+5. **ERC-20 / SPL transfers.** Read-only detection exists for ERC-20 (`eth_getLogs`); sending tokens is not implemented.
 
 ## Deliberate decisions
 

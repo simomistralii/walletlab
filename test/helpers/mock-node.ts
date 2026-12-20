@@ -151,7 +151,12 @@ export async function startMockNode(opts: MockNodeOptions = {}): Promise<MockNod
     url: `http://127.0.0.1:${port}`,
     calls,
     broadcasts,
-    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+    close: () =>
+      new Promise<void>((resolve) => {
+        // Browsers hold keep-alive sockets, and server.close() waits for them forever.
+        server.closeAllConnections?.();
+        server.close(() => resolve());
+      }),
   };
 }
 

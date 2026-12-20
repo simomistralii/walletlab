@@ -24,9 +24,11 @@ Owns the unlocked payload, the settings, one `RpcPool` per chain, the journal an
 
 Each adapter implements `health`, `balance`, `prepare`, `signAndBroadcast`, `history`. They share `RpcPool`, so fallback, status and logging behave the same everywhere.
 
-- **EVM**: EIP-1559 by default (`maxFeePerGas = 2 × baseFee + tip`), legacy when the node reports no base fee. Refuses to sign when `eth_chainId` does not match the configured network.
-- **Bitcoin**: `scantxoutset` for UTXOs (works on a pruned node), `estimatesmartfee` for the rate, largest-first selection with a change output unless it would be dust, BIP-143 signing through a noble-backed bitcoinjs signer, and a mandatory signature validation before finalising.
-- **Solana**: `getLatestBlockhash` + `getFeeForMessage` on the compiled message, `SystemProgram.transfer`, ed25519 signature.
+- **EVM**: EIP-1559 by default (`maxFeePerGas = 2 × baseFee + tip`), legacy when the node reports no base fee. Refuses to sign when `eth_chainId` does not match the configured network, checked at the preview and again before the broadcast. Token history reads ERC-20 `Transfer` logs only (three topics, a 32-byte amount) and the token's `decimals()` and `symbol()`.
+- **Bitcoin**: `getblockchaininfo` must report the configured chain; `scantxoutset` for UTXOs (works on a pruned node), `estimatesmartfee` for the rate, largest-first selection with a change output unless it would be dust (then the leftover is counted as fee), outputs sized by type, BIP-143 signing through a noble-backed bitcoinjs signer, refusal of any coin not locked to our own P2WPKH script, and a mandatory signature validation before finalising.
+- **Solana**: the genesis hash must match the configured cluster (testnet mode accepts devnet, testnet or a local validator, never mainnet-beta), because a Solana signature carries no chain id; `getLatestBlockhash` + `getFeeForMessage` on the compiled message, `SystemProgram.transfer`, ed25519 signature.
+
+Every adapter returns the transaction id computed from the signed bytes; when the node answers with another id, the result carries a warning and the journal keeps the computed one.
 
 ## RpcPool
 

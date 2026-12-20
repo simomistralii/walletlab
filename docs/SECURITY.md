@@ -11,7 +11,7 @@ An unaudited, testnet-first browser wallet. The point of this document is to sta
 | Someone reads the disk or a browser profile copy | Vault encrypted with PBKDF2-SHA256 (600k) + AES-256-GCM; nothing secret in `localStorage` | A weak passphrase is brute-forceable offline. Use a long one. |
 | A malicious extension or injected script runs while unlocked | None. Keys are in page memory by necessity. | **Total loss.** This is the main reason not to put real funds here. |
 | A compromised machine (kernel-level malware, keylogger) | None | Total loss. |
-| A malicious or censoring RPC endpoint | The user sees which endpoint answered and whether it is third-party; the chain check rejects a node on the wrong chain; signatures are local, so a node cannot alter what is signed | A node can lie about balances and history, and can refuse to broadcast. That is inherent to using someone else's node. |
+| A malicious or censoring RPC endpoint | The user sees which endpoint answered and whether it is third-party; the chain check (EVM chain id, Bitcoin chain, Solana genesis hash) runs before the preview and again before signing; signatures are local, so a node cannot alter what is signed; the transaction id is computed locally, so a node cannot plant a fake one in the journal; coins reported under someone else's script are refused | A node can lie about balances and history, and can refuse to broadcast. That is inherent to using someone else's node. |
 | A redirect or third-party call | Guarded fetch refuses unknown origins and refuses redirects | None known. |
 | A phishing page | Out of scope for the app; the user must check the URL | — |
 | Supply chain | 12 direct dependencies, pinned in `package-lock.json` | Not audited. `npm audit` is not a security review. |
@@ -30,13 +30,15 @@ So the honest summary is: **encryption at rest protects a stolen disk, not a hos
 - AES-256-GCM, 12-byte IV, 128-bit tag, AAD `walletlab/keystore/v1`.
 - Records carry only the KDF and cipher parameters, a timestamp and an optional label. No address, no mnemonic, no hint.
 - Unlock failure is a GCM authentication failure: wrong passphrase and tampered ciphertext are indistinguishable by design, and the error message says both.
-- Auto-lock after an idle period (default 15 minutes), and a wipe that clears every store.
+- Decrypt refuses a stored KDF cost outside 100,000..10,000,000 iterations, so a tampered record can neither make unlock hang nor make it trivial.
+- Auto-lock after an idle period (default 15 minutes), and a wipe that clears every store. Both are covered by a browser test.
 
 ## Signing
 
 - EVM: EIP-1559 (or legacy) signed with viem's account implementation over `@noble/curves`; the chain id comes from the node and must match the configuration, and the raw transaction is verified in tests by recovering the signer address.
 - Bitcoin: BIP-143 P2WPKH. Signatures are produced with `@noble/curves` (no WebAssembly), DER-encoded by bitcoinjs, and every input's signature is validated before finalisation.
-- Solana: ed25519 over the compiled message, verified in tests with `Transaction.verifySignatures()`.
+- Solana: ed25519 over the compiled message, verified in tests with `Transaction.verifySignatures()`. The cluster is checked by genesis hash before the preview and before signing, since the signature itself would be valid on any cluster that knows the blockhash.
+- The id shown after a broadcast, and kept in the journal, is computed from the signed bytes (Keccak-256, the Bitcoin txid, the first Solana signature).
 
 ## What an attacker can still do
 

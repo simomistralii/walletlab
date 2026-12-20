@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { keccak256 } from 'viem';
 import { startMockNode, type MockNode, type MockNodeOptions } from '../test/helpers/mock-node';
 import { createWallet, useMockNode } from './helpers';
+import { CHAIN_DEFS } from '../src/core/chains/defs';
 
 // What a user would try, and what a hostile or misconfigured node would do, in the real
 // production build in a real browser. Each flow starts from an empty browser profile.
@@ -43,13 +44,18 @@ test('the vault the app writes uses the documented 600,000-iteration KDF', async
   expect(JSON.stringify(record)).not.toMatch(/abandon|mnemonic|0x[0-9a-f]{40}|tb1q/i);
 });
 
-test('every request the page makes goes to the app itself or to the configured node', async ({ page, baseURL }) => {
+test('every request the page makes goes to the app itself or to a configured node', async ({ page, baseURL }) => {
   const n = await node();
-  const seen: string[] = [];
+  const seen: Array<{ url: string; phase: 'presets' | 'own node' }> = [];
+  // The first page load runs on the presets; the reload in useMockNode switches to the user's node.
+  let loads = 0;
+  page.on('load', () => loads++);
   page.on('request', (req) => {
-    if (/^https?:/.test(req.url())) seen.push(req.url());
+    if (/^https?:/.test(req.url())) seen.push({ url: req.url(), phase: loads >= 2 ? 'own node' : 'presets' });
   });
+  // A new wallet starts on the documented testnet presets, which are its configured endpoints.
   await createWallet(page, PASS);
+  await expect(page.getByTestId('card-btc')).toBeVisible();
   await useMockNode(page, n.url, PASS);
   await expect(page.getByTestId('balance-eth')).toContainText('1', { timeout: 20_000 });
   await page.getByTestId('card-eth').getByRole('button', { name: 'Send' }).click();
@@ -61,10 +67,17 @@ test('every request the page makes goes to the app itself or to the configured n
   await page.getByRole('button', { name: 'history' }).click();
   await page.getByRole('button', { name: 'settings' }).click();
 
-  const allowed = new Set([new URL(baseURL!).origin, new URL(n.url).origin]);
-  const outside = seen.filter((u) => !allowed.has(new URL(u).origin));
+  const app = new URL(baseURL!).origin;
+  const presets = new Set(
+    Object.values(CHAIN_DEFS).flatMap((def) => def.presets.testnet.map((e) => new URL(e.url).origin)),
+  );
+  const outside = seen.filter(({ url, phase: p }) => {
+    const origin = new URL(url).origin;
+    if (origin === app) return false;
+    return p === 'presets' ? !presets.has(origin) : origin !== new URL(n.url).origin;
+  });
   expect(outside).toEqual([]);
-  expect(seen.some((u) => u.startsWith(n.url))).toBe(true);
+  expect(seen.some(({ url }) => url.startsWith(n.url))).toBe(true);
 });
 
 test('a node that lies about the transaction id is caught, and the real id is kept', async ({ page }) => {

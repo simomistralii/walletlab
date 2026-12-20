@@ -21,7 +21,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "vectors": "python3 scripts/gen-vectors.py"
+    "vectors": "python3 scripts/gen-vectors.py",
+    "figures": "WALLETLAB_WRITE_FIGURES=1 vitest run test/figures.test.ts"
   },
   "dependencies": {
     "@noble/curves": "^2.5.1",

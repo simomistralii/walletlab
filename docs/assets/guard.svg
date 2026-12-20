@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="430" viewBox="0 0 1200 430" role="img" aria-label="The egress guard: what it lets through and what it refuses, as decided by the code">
+<title>The egress guard: what it lets through and what it refuses, as decided by the code</title>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#060a12"/><stop offset="1" stop-color="#0d1424"/></linearGradient>
+<linearGradient id="flow" x1="0" x2="1"><stop offset="0" stop-color="#46d3a4"/><stop offset="1" stop-color="#5ef2ff"/></linearGradient>
+<pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#1d2a3c" stroke-width="0.6"/></pattern>
+</defs>
+<style>text{font-family:-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif}.mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace}@keyframes sweep{0%{opacity:0;transform:translateX(-30px)}12%,100%{opacity:1;transform:none}}.row{opacity:0;animation:sweep 1s ease-out forwards}@media (prefers-reduced-motion: reduce){*{animation:none!important}}</style>
+<rect width="1200" height="430" rx="18" fill="url(#bg)"/>
+<rect width="1200" height="430" rx="18" fill="url(#grid)" opacity="0.55"/>
+<text x="30" y="44" font-size="22" fill="#e8f1f8" font-weight="700">The guard, asked directly</text>
+<text x="30" y="68" font-size="13" fill="#8fa3b5">Every request goes through guardedFetch. Configured here: one local node. Redirects are refused too.</text>
+<g class="row" style="animation-delay:0.00s">
+<rect x="24" y="96" width="1152" height="32" rx="8" fill="#0b1220" stroke="#46d3a4" stroke-opacity="0.45"/>
+<text x="44" y="117" font-size="13" fill="#46d3a4" class="mono" font-weight="700">ALLOW</text>
+<text x="120" y="117" font-size="13" fill="#e8f1f8" class="mono">http://127.0.0.1:8545</text>
+<text x="760" y="117" font-size="13" fill="#8fa3b5">one of your configured endpoints</text>
+</g>
+<g class="row" style="animation-delay:0.25s">
+<rect x="24" y="136" width="1152" height="32" rx="8" fill="#0b1220" stroke="#ff6b7a" stroke-opacity="0.45"/>
+<text x="44" y="157" font-size="13" fill="#ff6b7a" class="mono" font-weight="700">BLOCK</text>
+<text x="120" y="157" font-size="13" fill="#e8f1f8" class="mono">https://api.etherscan.io/api</text>
+<text x="760" y="157" font-size="13" fill="#8fa3b5">not a configured endpoint</text>
+</g>
+<g class="row" style="animation-delay:0.50s">
+<rect x="24" y="176" width="1152" height="32" rx="8" fill="#0b1220" stroke="#ff6b7a" stroke-opacity="0.45"/>
+<text x="44" y="197" font-size="13" fill="#ff6b7a" class="mono" font-weight="700">BLOCK</text>
+<text x="120" y="197" font-size="13" fill="#e8f1f8" class="mono">https://mainnet.infura.io/v3/key</text>
+<text x="760" y="197" font-size="13" fill="#8fa3b5">not a configured endpoint</text>
+</g>
+<g class="row" style="animation-delay:0.75s">
+<rect x="24" y="216" width="1152" height="32" rx="8" fill="#0b1220" stroke="#ff6b7a" stroke-opacity="0.45"/>
+<text x="44" y="237" font-size="13" fill="#ff6b7a" class="mono" font-weight="700">BLOCK</text>
+<text x="120" y="237" font-size="13" fill="#e8f1f8" class="mono">https://eth-mainnet.g.alchemy.com/v2/key</text>
+<text x="760" y="237" font-size="13" fill="#8fa3b5">not a configured endpoint</text>
+</g>
+<g class="row" style="animation-delay:1.00s">
+<rect x="24" y="256" width="1152" height="32" rx="8" fill="#0b1220" stroke="#ff6b7a" stroke-opacity="0.45"/>
+<text x="44" y="277" font-size="13" fill="#ff6b7a" class="mono" font-weight="700">BLOCK</text>
+<text x="120" y="277" font-size="13" fill="#e8f1f8" class="mono">https://www.google-analytics.com/collect</text>
+<text x="760" y="277" font-size="13" fill="#8fa3b5">not a configured endpoint</text>
+</g>
+<g class="row" style="animation-delay:1.25s">
+<rect x="24" y="296" width="1152" height="32" rx="8" fill="#0b1220" stroke="#ff6b7a" stroke-opacity="0.45"/>
+<text x="44" y="317" font-size="13" fill="#ff6b7a" class="mono" font-weight="700">BLOCK</text>
+<text x="120" y="317" font-size="13" fill="#e8f1f8" class="mono">ws://127.0.0.1:8545</text>
+<text x="760" y="317" font-size="13" fill="#8fa3b5">not an http(s) RPC endpoint</text>
+</g>
+<g class="row" style="animation-delay:1.50s">
+<rect x="24" y="336" width="1152" height="32" rx="8" fill="#0b1220" stroke="#ff6b7a" stroke-opacity="0.45"/>
+<text x="44" y="357" font-size="13" fill="#ff6b7a" class="mono" font-weight="700">BLOCK</text>
+<text x="120" y="357" font-size="13" fill="#e8f1f8" class="mono">http://user:secret@127.0.0.1:8545</text>
+<text x="760" y="357" font-size="13" fill="#8fa3b5">credentials in a URL</text>
+</g>
+<text x="30" y="416" font-size="12" fill="#8fa3b5">Generated from NetworkPolicy in src/core/net/guard.ts.</text>
+</svg>

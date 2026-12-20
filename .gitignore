@@ -4,3 +4,5 @@ test-results/
 playwright-report/
 *.log
 .DS_Store
+test-results/
+playwright-report/

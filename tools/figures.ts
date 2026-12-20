@@ -163,7 +163,29 @@ export async function recordNodeMap(): Promise<NodeMap> {
   const out = {} as NodeMap;
   for (const family of ['bitcoin', 'evm', 'solana'] as ChainFamily[]) {
     const { chain, to, amount } = SAMPLE[family];
-    const mock = await startMockNode();
+    // A node with one ERC-20 transfer to the address, so the history step shows every call it can make.
+    const me = deriveFromSeed(chain, 'testnet', seed).address;
+    const mock = await startMockNode(
+      family === 'evm'
+        ? {
+            logs: [
+              {
+                transactionHash: '0x' + '0e'.repeat(32),
+                logIndex: '0x0',
+                blockNumber: '0x1000',
+                address: '0x2222222222222222222222222222222222222222',
+                topics: [
+                  '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',
+                  '0x' + '0'.repeat(24) + '11'.repeat(20),
+                  '0x' + '0'.repeat(24) + me.slice(2).toLowerCase(),
+                ],
+                data: '0x' + '1'.padStart(64, '0'),
+              },
+            ],
+            ethCall: { '0x313ce567': '0x' + '6'.padStart(64, '0') },
+          }
+        : {},
+    );
     try {
       const settings: ChainSettings = { chain, mode: 'testnet', endpoints: [{ id: 'mock', url: mock.url }], logScanBlocks: 2000 };
       const pool = new RpcPool({ chain, endpoints: settings.endpoints, fetchImpl: createGuardedFetch(new NetworkPolicy([mock.url])), timeoutMs: 5000 });
@@ -188,6 +210,17 @@ export async function recordNodeMap(): Promise<NodeMap> {
       // History is read with the journal entry the wallet keeps for what it just sent.
       const journal = [{ chain, hash: sent!.hash, kind: 'sent' as const, status: 'pending' as const, source: 'journal' as const }];
       await record('history', () => adapter.history(pool, settings, key.address, journal));
+      if (family === 'evm') {
+        // A node that reports no base fee takes the legacy path, which adds eth_gasPrice.
+        const legacy = await startMockNode({ overrides: { eth_getBlockByNumber: { number: '0x1000', timestamp: '0x66000000' } } });
+        try {
+          const lp = new RpcPool({ chain, endpoints: [{ id: 'legacy', url: legacy.url }], fetchImpl: createGuardedFetch(new NetworkPolicy([legacy.url])), timeoutMs: 5000 });
+          await adapter.prepare(lp, { ...settings, endpoints: [{ id: 'legacy', url: legacy.url }] }, key.address, { to, amountBaseUnits: amount });
+          steps.preview = [...new Set([...steps.preview, ...legacy.calls.map((c) => c.method)])];
+        } finally {
+          await legacy.close();
+        }
+      }
       out[family] = steps;
     } finally {
       await mock.close();
@@ -204,13 +237,13 @@ export function nodeMapSvg(map: NodeMap): string {
   ];
   const colW = 196;
   const left = 250;
-  const rowH = 128;
+  const rowH = 146;
   const W = left + colW * STEPS.length + 30;
   const H = 96 + rowH * families.length + 40;
   const label = 'Every JSON-RPC method the wallet calls, per chain and per step, recorded by running the adapters';
   const out = head(W, H, label, '@keyframes on{0%,100%{opacity:.55}50%{opacity:1}}.on{animation:on 4s ease-in-out infinite}');
   out.push(text(30, 44, 'What the wallet asks your node', 22, INK, 'font-weight="700"'));
-  out.push(text(30, 68, 'Recorded by running each adapter against a local node. Nothing else is ever called.', 13, INK2));
+  out.push(text(30, 68, 'Recorded by running each adapter, every step, against a local node. These are all the methods the wallet calls.', 13, INK2));
   STEPS.forEach((step, i) => {
     const x = left + i * colW;
     out.push(text(x + 8, 96, step.toUpperCase(), 12, MINT, 'class="mono" letter-spacing="1.5"'));
@@ -225,11 +258,11 @@ export function nodeMapSvg(map: NodeMap): string {
     STEPS.forEach((step, i) => {
       const methods = map[family][step];
       const x = left + i * colW + 8;
-      methods.slice(0, 6).forEach((m, k) => {
+      methods.slice(0, 7).forEach((m, k) => {
         const signing = step === 'sign & send' && /send/i.test(m);
         out.push(text(x, y + 32 + k * 15, m, 12, signing ? AMBER : INK, 'class="mono"'));
       });
-      if (methods.length > 6) out.push(text(x, y + 32 + 6 * 15, `+${methods.length - 6} more`, 11, INK2));
+      if (methods.length > 7) out.push(text(x, y + 32 + 7 * 15, `+${methods.length - 7} more`, 11, INK2));
     });
   });
   out.push(text(30, H - 12, 'Amber: the only call that carries a signed transaction. The private key never leaves the page.', 12, INK2));

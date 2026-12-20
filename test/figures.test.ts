@@ -72,6 +72,12 @@ describe('README figures and numbers', () => {
     expect(map.bitcoin['sign & send']).toContain('sendrawtransaction');
     expect(map.solana['sign & send']).toContain('sendRawTransaction');
     expect(map.solana.check).toContain('getGenesisHash');
+    expect(map.evm.history).toEqual(['eth_blockNumber', 'eth_getLogs', 'eth_call']);
+    // Every RPC method named anywhere in the adapters appears in the map, so the map is complete.
+    const sources = ['bitcoin', 'evm', 'solana'].map((f) => readFileSync(join(ROOT, 'src/core/chains', `${f}.ts`), 'utf8')).join('\n');
+    const named = new Set([...sources.matchAll(/call<[^>]*>\('([A-Za-z_]+)'/g), ...sources.matchAll(/call(?:<[^(]*>)?\(\s*'([A-Za-z_]+)'/g)].map((m) => m[1]!));
+    const mapped = new Set(Object.values(map).flatMap((family) => Object.values(family).flat()));
+    expect([...named].filter((m) => !mapped.has(m))).toEqual([]);
     for (const family of Object.values(map)) {
       const sends = Object.values(family).flat().filter((m) => /^(eth_sendRawTransaction|sendrawtransaction|sendRawTransaction)$/.test(m));
       expect(sends).toHaveLength(1);

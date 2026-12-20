@@ -51,8 +51,8 @@ The app reduces the first by showing the endpoint that answered and the chain ch
 ## Reporting a vulnerability
 
 Use GitHub's private vulnerability reporting: the **Security** tab of this repository,
-then **Report a vulnerability**. If that button is not shown, email **iamsimoka@gmail.com** with the
-subject `[security] walletlab`. Please do not open a public issue for a vulnerability.
+then **Report a vulnerability**. That button is the only reporting channel: there is no security
+email address. Please do not open a public issue for a vulnerability.
 This is a personal project; there is no bug bounty. Never include a real seed phrase or a
 proof of concept that puts funds at risk.
 

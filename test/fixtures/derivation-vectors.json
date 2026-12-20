@@ -1,0 +1,43 @@
+{
+ "note": "Cross-implementation reference, generated independently of the code under test with bip_utils 2.14.1 (Python). Solana: bip_utils' Bip44Coins.SOLANA preset derives a different path than the ecosystem convention, so this row was taken from bip_utils Bip32Slip10Ed25519.DerivePath(\"m/44'/501'/0'/0'\") and cross-checked against ed25519-hd-key 1.3.0. See docs/DERIVATION.md.",
+ "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+ "seed_hex": "5eb00bbddcf069084889a8ab9155568165f5c453ccb85e70811aaed6f6da5fc19a5ac40b389cd370d086206dec8aa6c43daea6690f20ad3d8d48b2d2ce9e38e4",
+ "vectors": {
+  "btc84_main": {
+   "path": "m/84'/0'/0'/0/0",
+   "address": "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu",
+   "pubkey_hex": "0330d54fd0dd420a6e5f8d3624f5f3482cae350f79d5f0753bf5beef9c2d91af3c",
+   "privkey_hex": "4604b4b710fe91f584fff084e1a9159fe4f8408fff380596a604948474ce4fa3"
+  },
+  "btc84_test": {
+   "path": "m/84'/1'/0'/0/0",
+   "address": "tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl",
+   "pubkey_hex": "02e7ab2537b5d49e970309aae06e9e49f36ce1c9febbd44ec8e0d1cca0b4f9c319",
+   "privkey_hex": "a9c4134b73560f43fc5c081e5c1daa7ce068adc806d80e1f37cb658e0fea4c8d"
+  },
+  "btc49_main": {
+   "path": "m/49'/0'/0'/0/0",
+   "address": "37VucYSaXLCAsxYyAPfbSi9eh4iEcbShgf",
+   "pubkey_hex": "039b3b694b8fc5b5e07fb069c783cac754f5d38c3e08bed1960e31fdb1dda35c24",
+   "privkey_hex": "508c73a06f6b6c817238ba61be232f5080ea4616c54f94771156934666d38ee3"
+  },
+  "btc44_main": {
+   "path": "m/44'/0'/0'/0/0",
+   "address": "1LqBGSKuX5yYUonjxT5qGfpUsXKYYWeabA",
+   "pubkey_hex": "03aaeb52dd7494c361049de67cc680e83ebcbbbdbeb13637d92cd845f70308af5e",
+   "privkey_hex": "e284129cc0922579a535bbf4d1a3b25773090d28c909bc0fed73b5e0222cc372"
+  },
+  "eth_main": {
+   "path": "m/44'/60'/0'/0/0",
+   "address": "0x9858EfFD232B4033E47d90003D41EC34EcaEda94",
+   "pubkey_hex": "0237b0bb7a8288d38ed49a524b5dc98cff3eb5ca824c9f9dc0dfdb3d9cd600f299",
+   "privkey_hex": "1ab42cc412b618bdea3a599e3c9bae199ebf030895b039e9db1e30dafb12b727"
+  },
+  "sol_main": {
+   "path": "m/44'/501'/0'/0'",
+   "address": "HAgk14JpMQLgt6rVgv7cBQFJWFto5Dqxi472uT3DKpqk",
+   "pubkey_hex": "00f036276246a75b9de3349ed42b15e232f6518fc20f5fcd4f1d64e81f9bd258f7",
+   "privkey_hex": "37df573b3ac4ad5b522e064e25b63ea16bcbe79d449e81a0268d1047948bb445"
+  }
+ }
+}

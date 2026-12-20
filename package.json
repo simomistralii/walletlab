@@ -1,0 +1,51 @@
+{
+  "name": "walletlab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Non-custodial multi-chain wallet UI that talks only to blockchain nodes you configure. No explorers, no hosted providers, no telemetry.",
+  "license": "MIT",
+  "keywords": [
+    "wallet",
+    "non-custodial",
+    "bitcoin",
+    "ethereum",
+    "solana",
+    "rpc"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "playwright test",
+    "vectors": "python3 scripts/gen-vectors.py"
+  },
+  "dependencies": {
+    "@noble/curves": "^2.5.1",
+    "@noble/hashes": "^2.5.1",
+    "@scure/base": "^2.5.1",
+    "@scure/bip32": "^2.5.0",
+    "@scure/bip39": "^2.5.0",
+    "@solana/web3.js": "^3.2.1",
+    "bitcoinjs-lib": "^7.0.5",
+    "ed25519-hd-key": "^2.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "viem": "^2.58.14"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "fake-indexeddb": "^6.2.2",
+    "jsdom": "^31.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

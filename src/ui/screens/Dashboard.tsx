@@ -4,7 +4,7 @@ import type { WalletClient } from '../../core/client';
 import type { BalanceResult, ChainId, ChainStatus } from '../../core/types';
 import { ConnectionBadge } from '../components/ConnectionBadge';
 import { CopyButton } from '../components/CopyButton';
-import { hostOf, shorten } from '../format';
+import { hostOf, isLocalEndpoint, shorten } from '../format';
 
 interface CardState {
   status?: ChainStatus;
@@ -14,14 +14,6 @@ interface CardState {
   showAddress?: boolean;
 }
 
-function isThirdParty(url: string): boolean {
-  try {
-    const host = new URL(url).hostname;
-    return !(host === '127.0.0.1' || host === 'localhost' || host === '::1');
-  } catch {
-    return true;
-  }
-}
 
 export function Dashboard({ client, onSend }: { client: WalletClient; onSend: (chain: ChainId) => void }) {
   const accounts = client.accounts();
@@ -103,7 +95,7 @@ export function Dashboard({ client, onSend }: { client: WalletClient; onSend: (c
             {endpoint ? (
               <p className="endpoint-line">
                 answered by <code>{hostOf(endpoint)}</code>{' '}
-                {isThirdParty(endpoint) ? <span className="tag warn">third-party public endpoint</span> : <span className="tag">your node</span>}
+                {!isLocalEndpoint(endpoint) ? <span className="tag warn">third-party public endpoint</span> : <span className="tag">your node</span>}
               </p>
             ) : null}
 

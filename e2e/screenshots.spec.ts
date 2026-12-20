@@ -2,7 +2,8 @@ import { test, type Page } from '@playwright/test';
 import { startMockNode } from '../test/helpers/mock-node';
 
 const PASS = 'screenshot passphrase 123';
-const OUT = '/downloads/walletlab-shots';
+// Written next to the other Playwright output; CI uploads them as an artifact.
+const OUT = process.env.WALLETLAB_SHOTS ?? 'test-results/screens';
 
 async function seed(page: Page, url: string) {
   await page.evaluate(async (mockUrl) => {

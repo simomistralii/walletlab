@@ -23,9 +23,24 @@ export interface BitcoinOutput {
 
 export const DUST_LIMIT = 546n;
 
-/** Virtual size estimate for a p2wpkh transaction, in vbytes. */
-export function estimateVsize(inputCount: number, outputCount: number): number {
-  return Math.ceil(10.5 + 68 * inputCount + 31 * outputCount);
+/** Virtual size of one output paying to this address: 31 for p2wpkh, 32 for p2sh, 34 for p2pkh. */
+export function outputVbytes(address: string): number {
+  if (/^(bc|tb)1/i.test(address)) return 31;
+  try {
+    const { version } = bitcoin.address.fromBase58Check(address);
+    return version === 0x05 || version === 0xc4 ? 32 : 34;
+  } catch {
+    return 34; // unknown: assume the largest supported output so the fee is never under-estimated
+  }
+}
+
+/**
+ * Virtual size estimate for a transaction spending p2wpkh inputs, in vbytes.
+ * Every output is counted as p2wpkh (31 vB) except the first, which can be given
+ * its real size: a p2pkh destination is 34 vB, a p2sh one 32 vB.
+ */
+export function estimateVsize(inputCount: number, outputCount: number, firstOutputVbytes = 31): number {
+  return Math.ceil(10.5 + 68 * inputCount + 31 * (outputCount - 1) + firstOutputVbytes);
 }
 
 /**
@@ -66,8 +81,14 @@ export function signBitcoinTransaction(opts: {
   const signer = makeSigner(privateKey, network);
   const payment = bitcoin.payments.p2wpkh({ pubkey: signer.publicKey, network });
   if (!payment.output) throw new Error('could not build the p2wpkh script');
+  const ownScript = Buffer.from(payment.output).toString('hex');
   const psbt = new bitcoin.Psbt({ network });
   for (const utxo of utxos) {
+    // The witness UTXO below is our own script; if the node reported a coin locked to
+    // anything else, signing it would produce an invalid transaction at best.
+    if (utxo.scriptPubKeyHex && utxo.scriptPubKeyHex.toLowerCase() !== ownScript) {
+      throw new Error(`UTXO ${utxo.txid}:${utxo.vout} is not locked to this key's p2wpkh script; refusing to sign it`);
+    }
     psbt.addInput({ hash: utxo.txid, index: utxo.vout, witnessUtxo: { script: payment.output, value: utxo.value } });
   }
   for (const out of outputs) {

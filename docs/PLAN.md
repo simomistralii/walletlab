@@ -11,7 +11,8 @@
 | 4 | Chain adapters and local signing (EVM, Bitcoin, Solana) | Done, mock-node tests green |
 | 5 | WalletClient facade: settings, journal, auto-lock, send flow | Done, tests green |
 | 6 | UI: onboarding, unlock, dashboard, send, history, settings | Done |
-| 7 | Browser tests with Playwright | Done — 5 flows green |
+| 7 | Browser tests with Playwright | Done; 14 flows in CI against the production build |
+| 7b | CI: Node 22 and 24, Playwright, CodeQL, Dependabot | Done |
 | 8 | Documentation: spec, architecture, security, derivation, manual checklist | Done |
 | 9 | Publish (GitHub, then PyPI-equivalent packaging if wanted) | Not started |
 

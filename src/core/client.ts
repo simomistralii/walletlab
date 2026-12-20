@@ -189,6 +189,10 @@ export class WalletClient {
     let chain = opts.chain;
     if (chain === 'btc' && !/^[0-9a-fA-F]{64}$/.test(opts.key.trim().replace(/^0x/i, ''))) {
       const decoded = decodeWif(opts.key.trim());
+      const mode = this.settings.chains.btc.mode;
+      if (decoded.mode !== mode) {
+        throw new Error(`this WIF key is for Bitcoin ${decoded.mode}, but the wallet is set to ${mode}; switch the network in settings first`);
+      }
       keyHex = bytesToHex(decoded.privateKey);
     } else {
       keyHex = bytesToHex(normalizePrivkeyInput(opts.key));
@@ -371,10 +375,15 @@ export class WalletClient {
 
   async send(chain: ChainId, prepared: PreparedTx): Promise<SendResult> {
     if (prepared.chain !== chain) throw new Error('prepared transaction is for another chain');
+    const account = this.accountFor(chain);
+    if (prepared.from !== account.address || prepared.mode !== this.settings.chains[chain].mode) {
+      throw new Error('this preview was built for another account or network; estimate the fee again');
+    }
     const result = await adapterFor(chain).signAndBroadcast(this.pool(chain), this.settings.chains[chain], prepared, this.privateKeyFor(chain));
     await this.appendJournal({
       chain,
       hash: result.hash,
+      ...(result.warning ? { note: result.warning } : {}),
       kind: 'sent',
       counterparty: prepared.to,
       amountBaseUnits: prepared.amountBaseUnits,

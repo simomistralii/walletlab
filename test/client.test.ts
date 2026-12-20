@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest';
+import { keccak256 } from 'viem';
 import { WalletClient, LockedError } from '../src/core/client';
 import { MemoryStore } from '../src/core/storage/idb';
 import { startMockNode } from './helpers/mock-node';
@@ -76,8 +77,8 @@ describe('wallet client', () => {
     expect(prepared.amountFormatted).toBe('0.001');
     expect(prepared.fee.feeBaseUnits).toBe('63000000000000');
     const result = await client.send('eth', prepared);
-    expect(result.hash).toBe('0x' + 'ab'.repeat(32));
     expect(mock.broadcasts).toHaveLength(1);
+    expect(result.hash).toBe(keccak256(mock.broadcasts[0]!.params[0] as `0x${string}`));
     const journal = await client.history('eth');
     expect(journal.some((i) => i.hash === result.hash && i.kind === 'sent')).toBe(true);
   });

@@ -3,6 +3,19 @@ export function shorten(value: string, head = 8, tail = 6): string {
   return `${value.slice(0, head)}…${value.slice(-tail)}`;
 }
 
+/** True when the endpoint is on this machine: loopback by name, IPv4 127/8 or IPv6 ::1. */
+export function isLocalEndpoint(url: string): boolean {
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  // URL keeps the brackets around an IPv6 literal: http://[::1]:8545 has hostname "[::1]".
+  if (host === '[::1]' || host === 'localhost' || host.endsWith('.localhost')) return true;
+  return /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
+}
+
 export function hostOf(url: string): string {
   try {
     const u = new URL(url);

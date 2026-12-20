@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="574" viewBox="0 0 1260 574" role="img" aria-label="Every JSON-RPC method the wallet calls, per chain and per step, recorded by running the adapters">
+<title>Every JSON-RPC method the wallet calls, per chain and per step, recorded by running the adapters</title>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#060a12"/><stop offset="1" stop-color="#0d1424"/></linearGradient>
+<linearGradient id="flow" x1="0" x2="1"><stop offset="0" stop-color="#46d3a4"/><stop offset="1" stop-color="#5ef2ff"/></linearGradient>
+<pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#1d2a3c" stroke-width="0.6"/></pattern>
+</defs>
+<style>text{font-family:-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif}.mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace}@keyframes on{0%,100%{opacity:.55}50%{opacity:1}}.on{animation:on 4s ease-in-out infinite}@media (prefers-reduced-motion: reduce){*{animation:none!important}}</style>
+<rect width="1260" height="574" rx="18" fill="url(#bg)"/>
+<rect width="1260" height="574" rx="18" fill="url(#grid)" opacity="0.55"/>
+<text x="30" y="44" font-size="22" fill="#e8f1f8" font-weight="700">What the wallet asks your node</text>
+<text x="30" y="68" font-size="13" fill="#8fa3b5">Recorded by running each adapter, every step, against a local node. These are all the methods the wallet calls.</text>
+<text x="258" y="96" font-size="12" fill="#46d3a4" class="mono" letter-spacing="1.5">CHECK</text>
+<text x="454" y="96" font-size="12" fill="#46d3a4" class="mono" letter-spacing="1.5">BALANCE</text>
+<line x1="442" y1="110" x2="442" y2="544" stroke="#1d2a3c"/>
+<text x="650" y="96" font-size="12" fill="#46d3a4" class="mono" letter-spacing="1.5">PREVIEW</text>
+<line x1="638" y1="110" x2="638" y2="544" stroke="#1d2a3c"/>
+<text x="846" y="96" font-size="12" fill="#46d3a4" class="mono" letter-spacing="1.5">SIGN &amp; SEND</text>
+<line x1="834" y1="110" x2="834" y2="544" stroke="#1d2a3c"/>
+<text x="1042" y="96" font-size="12" fill="#46d3a4" class="mono" letter-spacing="1.5">HISTORY</text>
+<line x1="1030" y1="110" x2="1030" y2="544" stroke="#1d2a3c"/>
+<rect x="24" y="116" width="1212" height="132" rx="12" fill="#0b1220" stroke="#f7931a" stroke-opacity="0.35"/>
+<circle class="on" style="animation-delay:0s" cx="44" cy="142" r="6" fill="#f7931a"/>
+<text x="58" y="147" font-size="15" fill="#e8f1f8" font-weight="600">Bitcoin Core</text>
+<text x="58" y="166" font-size="12" fill="#8fa3b5" class="mono">BTC</text>
+<text x="258" y="142" font-size="12" fill="#e8f1f8" class="mono">getblockchaininfo</text>
+<text x="454" y="142" font-size="12" fill="#e8f1f8" class="mono">scantxoutset</text>
+<text x="650" y="142" font-size="12" fill="#e8f1f8" class="mono">getblockchaininfo</text>
+<text x="650" y="157" font-size="12" fill="#e8f1f8" class="mono">estimatesmartfee</text>
+<text x="650" y="172" font-size="12" fill="#e8f1f8" class="mono">scantxoutset</text>
+<text x="846" y="142" font-size="12" fill="#e8f1f8" class="mono">getblockchaininfo</text>
+<text x="846" y="157" font-size="12" fill="#f0b429" class="mono">sendrawtransaction</text>
+<text x="1042" y="142" font-size="12" fill="#e8f1f8" class="mono">getrawtransaction</text>
+<rect x="24" y="262" width="1212" height="132" rx="12" fill="#0b1220" stroke="#8c9eff" stroke-opacity="0.35"/>
+<circle class="on" style="animation-delay:1s" cx="44" cy="288" r="6" fill="#8c9eff"/>
+<text x="58" y="293" font-size="15" fill="#e8f1f8" font-weight="600">EVM node</text>
+<text x="58" y="312" font-size="12" fill="#8fa3b5" class="mono">ETH · BNB · POL</text>
+<text x="258" y="288" font-size="12" fill="#e8f1f8" class="mono">eth_chainId</text>
+<text x="258" y="303" font-size="12" fill="#e8f1f8" class="mono">eth_blockNumber</text>
+<text x="454" y="288" font-size="12" fill="#e8f1f8" class="mono">eth_getBalance</text>
+<text x="650" y="288" font-size="12" fill="#e8f1f8" class="mono">eth_chainId</text>
+<text x="650" y="303" font-size="12" fill="#e8f1f8" class="mono">eth_getTransactionCount</text>
+<text x="650" y="318" font-size="12" fill="#e8f1f8" class="mono">eth_getBlockByNumber</text>
+<text x="650" y="333" font-size="12" fill="#e8f1f8" class="mono">eth_estimateGas</text>
+<text x="650" y="348" font-size="12" fill="#e8f1f8" class="mono">eth_maxPriorityFeePerGas</text>
+<text x="650" y="363" font-size="12" fill="#e8f1f8" class="mono">eth_getBalance</text>
+<text x="650" y="378" font-size="12" fill="#e8f1f8" class="mono">eth_gasPrice</text>
+<text x="846" y="288" font-size="12" fill="#e8f1f8" class="mono">eth_chainId</text>
+<text x="846" y="303" font-size="12" fill="#f0b429" class="mono">eth_sendRawTransaction</text>
+<text x="1042" y="288" font-size="12" fill="#e8f1f8" class="mono">eth_blockNumber</text>
+<text x="1042" y="303" font-size="12" fill="#e8f1f8" class="mono">eth_getLogs</text>
+<text x="1042" y="318" font-size="12" fill="#e8f1f8" class="mono">eth_call</text>
+<rect x="24" y="408" width="1212" height="132" rx="12" fill="#0b1220" stroke="#14f195" stroke-opacity="0.35"/>
+<circle class="on" style="animation-delay:2s" cx="44" cy="434" r="6" fill="#14f195"/>
+<text x="58" y="439" font-size="15" fill="#e8f1f8" font-weight="600">Solana validator</text>
+<text x="58" y="458" font-size="12" fill="#8fa3b5" class="mono">SOL</text>
+<text x="258" y="434" font-size="12" fill="#e8f1f8" class="mono">getGenesisHash</text>
+<text x="258" y="449" font-size="12" fill="#e8f1f8" class="mono">getHealth</text>
+<text x="258" y="464" font-size="12" fill="#e8f1f8" class="mono">getVersion</text>
+<text x="258" y="479" font-size="12" fill="#e8f1f8" class="mono">getSlot</text>
+<text x="454" y="434" font-size="12" fill="#e8f1f8" class="mono">getBalance</text>
+<text x="650" y="434" font-size="12" fill="#e8f1f8" class="mono">getGenesisHash</text>
+<text x="650" y="449" font-size="12" fill="#e8f1f8" class="mono">getLatestBlockhash</text>
+<text x="650" y="464" font-size="12" fill="#e8f1f8" class="mono">getFeeForMessage</text>
+<text x="650" y="479" font-size="12" fill="#e8f1f8" class="mono">getBalance</text>
+<text x="846" y="434" font-size="12" fill="#e8f1f8" class="mono">getGenesisHash</text>
+<text x="846" y="449" font-size="12" fill="#f0b429" class="mono">sendRawTransaction</text>
+<text x="1042" y="434" font-size="12" fill="#e8f1f8" class="mono">getSignaturesForAddress</text>
+<text x="1042" y="449" font-size="12" fill="#e8f1f8" class="mono">getTransaction</text>
+<text x="30" y="562" font-size="12" fill="#8fa3b5">Amber: the only call that carries a signed transaction. The private key never leaves the page.</text>
+</svg>

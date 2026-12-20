@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Typecheck, unit and integration tests, build (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      # Install scripts stay off: nothing in the dependency tree needs one to build or test.
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: The build loads nothing from outside the page
+        run: |
+          if grep -E '<(script|link)[^>]+(src|href)="https?:' dist/index.html; then exit 1; fi
+          if grep -q "wasm-unsafe-eval" dist/index.html; then exit 1; fi
+
+  e2e:
+    name: Browser flows (Chromium, production build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: npm run e2e (builds, serves dist/ and drives it)
+        run: npm run e2e
+        env:
+          CI: "1"
+      - name: Screens captured by the browser run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: test-results/screens/
+          if-no-files-found: ignore
+      - name: Traces of failed flows
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: test-results/

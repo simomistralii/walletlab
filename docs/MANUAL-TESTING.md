@@ -36,6 +36,7 @@ solana airdrop 2 <address> --url http://127.0.0.1:8899
 - [ ] Point Solana at `http://127.0.0.1:8899`; the balance matches `solana balance`.
 - [ ] Send 0.01 SOL; `solana confirm -v <signature>` succeeds.
 - [ ] History shows the signature from `getSignaturesForAddress`.
+- [ ] Add `https://api.mainnet-beta.solana.com` as the only Solana endpoint while on testnet: the card must report "wrong chain" and the send must be refused.
 
 ## 4. Keystore and UI
 

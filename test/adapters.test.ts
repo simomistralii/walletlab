@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import * as bitcoin from 'bitcoinjs-lib';
 import { Transaction } from '@solana/web3.js';
-import { parseTransaction, recoverTransactionAddress } from 'viem';
+import { keccak256, parseTransaction, recoverTransactionAddress } from 'viem';
 import { startMockNode } from './helpers/mock-node';
 import { createGuardedFetch, NetworkPolicy } from '../src/core/net/guard';
 import { RpcPool } from '../src/core/net/pool';
@@ -62,9 +62,10 @@ describe('EVM adapter against a node', () => {
       amountBaseUnits: '1000000000000000',
     });
     const result = await evmAdapter.signAndBroadcast(pool, settings, prepared, hexToBytes(v.eth_main!.privkey_hex));
-    expect(result.hash).toBe('0x' + 'ab'.repeat(32));
     expect(mock.broadcasts).toHaveLength(1);
     const raw = mock.broadcasts[0]!.params[0] as `0x${string}`;
+    expect(result.hash).toBe(keccak256(raw));
+    expect(result.warning).toBeUndefined();
     const parsed = parseTransaction(raw as never);
     expect(parsed.chainId).toBe(11155111);
     expect(parsed.to?.toLowerCase()).toBe('0x3535353535353535353535353535353535353535');
@@ -106,7 +107,6 @@ describe('Bitcoin adapter against a node', () => {
     expect(prepared.fee.params.satPerVb10).toBe('20');
     expect(prepared.fee.feeBaseUnits).toBe('282');
     const result = await bitcoinAdapter.signAndBroadcast(pool, settings, prepared, hexToBytes(v.btc84_test!.privkey_hex));
-    expect(result.hash).toBe('cc'.repeat(32));
     const hex = mock.broadcasts[0]!.params[0] as string;
     const tx = bitcoin.Transaction.fromHex(hex);
     expect(tx.outs).toHaveLength(2);
@@ -114,7 +114,8 @@ describe('Bitcoin adapter against a node', () => {
     expect(tx.outs[1]!.value).toBe(30_000_000n - 100_000n - 282n);
     expect(tx.ins).toHaveLength(1);
     expect(tx.ins[0]!.witness.length).toBe(2);
-    expect(tx.getId()).toBe(result.hash === 'cc'.repeat(32) ? tx.getId() : tx.getId());
+    expect(result.hash).toBe(tx.getId());
+    expect(result.warning).toBeUndefined();
   });
 
   it('reports a chain mismatch instead of spending on the wrong network', async () => {

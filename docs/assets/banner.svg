@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-label="walletlab: one phrase, five chains, signed in your browser, sent only to your own nodes">
+<title>walletlab: one phrase, five chains, signed in your browser, sent only to your own nodes</title>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#060a12"/><stop offset="1" stop-color="#0d1424"/></linearGradient>
+<linearGradient id="flow" x1="0" x2="1"><stop offset="0" stop-color="#46d3a4"/><stop offset="1" stop-color="#5ef2ff"/></linearGradient>
+<pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#1d2a3c" stroke-width="0.6"/></pattern>
+</defs>
+<style>text{font-family:-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif}.mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace}@keyframes dash{to{stroke-dashoffset:-60}}@keyframes glow{0%,100%{opacity:.45}50%{opacity:1}}@keyframes scan{0%{transform:translateY(0)}100%{transform:translateY(300px)}}@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}@keyframes deny{0%,60%{opacity:.25}70%,90%{opacity:1}100%{opacity:.25}}.wire{stroke-dasharray:4 16;animation:dash 1.8s linear infinite}.glow{animation:glow 3.2s ease-in-out infinite}.scan{animation:scan 6s linear infinite}.caret{animation:blink 1s step-end infinite}.deny{animation:deny 4s ease-in-out infinite}@media (prefers-reduced-motion: reduce){*{animation:none!important}}</style>
+<rect width="1200" height="340" rx="18" fill="url(#bg)"/>
+<rect width="1200" height="340" rx="18" fill="url(#grid)" opacity="0.55"/>
+<rect class="scan" x="0" y="20" width="1200" height="2" fill="#5ef2ff" opacity="0.08"/>
+<text x="48" y="86" font-size="50" fill="#e8f1f8" font-weight="700" letter-spacing="-1.5">walletlab</text>
+<rect class="caret" x="292" y="50" width="16" height="40" fill="#46d3a4"/>
+<text x="50" y="120" font-size="19" fill="#8fa3b5">Your keys. Your nodes. Nothing in between.</text>
+<text x="50" y="150" font-size="13" fill="#46d3a4" class="mono">5 chains · local signing · no telemetry</text>
+<rect x="50" y="176" width="300" height="104" rx="12" fill="#0b1220" stroke="#46d3a4" stroke-opacity="0.6"/>
+<text x="68" y="204" font-size="12" fill="#8fa3b5" class="mono">vault · IndexedDB</text>
+<text x="68" y="230" font-size="14" fill="#e8f1f8" class="mono">PBKDF2-SHA256 × 600,000</text>
+<text x="68" y="254" font-size="14" fill="#e8f1f8" class="mono">AES-256-GCM · random salt + IV</text>
+<circle class="glow" cx="324" cy="200" r="5" fill="#46d3a4"/>
+<line class="wire" x1="350" y1="228" x2="426" y2="228" stroke="url(#flow)" stroke-width="2"/>
+<circle class="glow" cx="470" cy="228" r="40" fill="none" stroke="#5ef2ff" stroke-width="1.5"/>
+<circle cx="470" cy="228" r="30" fill="#0b1220" stroke="#46d3a4"/>
+<text x="453" y="233" font-size="14" fill="#e8f1f8" class="mono">seed</text>
+<path class="wire" style="animation-delay:0.0s" d="M510 228 C 560 228, 540 52, 600 52" fill="none" stroke="#f7931a" stroke-width="1.6" opacity="0.85"/>
+<rect x="600" y="38" width="340" height="38" rx="9" fill="#0b1220" stroke="#f7931a" stroke-opacity="0.7"/>
+<circle class="glow" style="animation-delay:0.0s" cx="616" cy="57" r="5" fill="#f7931a"/>
+<text x="630" y="54" font-size="11" fill="#8fa3b5" class="mono">Bitcoin · m/84'/1'/0'/0/0</text>
+<text x="630" y="69" font-size="13" fill="#e8f1f8" class="mono">tb1q6rz28mcfa…sdprr9pqcpvkl</text>
+<path class="wire" style="animation-delay:0.3s" d="M510 228 C 560 228, 540 106, 600 106" fill="none" stroke="#8c9eff" stroke-width="1.6" opacity="0.85"/>
+<rect x="600" y="92" width="340" height="38" rx="9" fill="#0b1220" stroke="#8c9eff" stroke-opacity="0.7"/>
+<circle class="glow" style="animation-delay:0.5s" cx="616" cy="111" r="5" fill="#8c9eff"/>
+<text x="630" y="108" font-size="11" fill="#8fa3b5" class="mono">Ethereum · m/44'/60'/0'/0/0</text>
+<text x="630" y="123" font-size="13" fill="#e8f1f8" class="mono">0x9858EfFD232…1EC34EcaEda94</text>
+<path class="wire" style="animation-delay:0.6s" d="M510 228 C 560 228, 540 160, 600 160" fill="none" stroke="#f3ba2f" stroke-width="1.6" opacity="0.85"/>
+<rect x="600" y="146" width="340" height="38" rx="9" fill="#0b1220" stroke="#f3ba2f" stroke-opacity="0.7"/>
+<circle class="glow" style="animation-delay:1.0s" cx="616" cy="165" r="5" fill="#f3ba2f"/>
+<text x="630" y="162" font-size="11" fill="#8fa3b5" class="mono">BNB Smart Chain · m/44'/60'/0'/0/0</text>
+<text x="630" y="177" font-size="13" fill="#e8f1f8" class="mono">0x9858EfFD232…1EC34EcaEda94</text>
+<path class="wire" style="animation-delay:0.9s" d="M510 228 C 560 228, 540 214, 600 214" fill="none" stroke="#a46bff" stroke-width="1.6" opacity="0.85"/>
+<rect x="600" y="200" width="340" height="38" rx="9" fill="#0b1220" stroke="#a46bff" stroke-opacity="0.7"/>
+<circle class="glow" style="animation-delay:1.5s" cx="616" cy="219" r="5" fill="#a46bff"/>
+<text x="630" y="216" font-size="11" fill="#8fa3b5" class="mono">Polygon · m/44'/60'/0'/0/0</text>
+<text x="630" y="231" font-size="13" fill="#e8f1f8" class="mono">0x9858EfFD232…1EC34EcaEda94</text>
+<path class="wire" style="animation-delay:1.2s" d="M510 228 C 560 228, 540 268, 600 268" fill="none" stroke="#14f195" stroke-width="1.6" opacity="0.85"/>
+<rect x="600" y="254" width="340" height="38" rx="9" fill="#0b1220" stroke="#14f195" stroke-opacity="0.7"/>
+<circle class="glow" style="animation-delay:2.0s" cx="616" cy="273" r="5" fill="#14f195"/>
+<text x="630" y="270" font-size="11" fill="#8fa3b5" class="mono">Solana · m/44'/501'/0'/0'</text>
+<text x="630" y="285" font-size="13" fill="#e8f1f8" class="mono">HAgk14JpMQLgt…xi472uT3DKpqk</text>
+<line class="wire" x1="940" y1="168" x2="1000" y2="168" stroke="url(#flow)" stroke-width="2"/>
+<rect x="1000" y="136" width="160" height="64" rx="12" fill="#0b1220" stroke="#46d3a4"/>
+<text x="1018" y="164" font-size="16" fill="#e8f1f8" font-weight="600">your node</text>
+<text x="1018" y="184" font-size="12" fill="#46d3a4" class="mono">JSON-RPC only</text>
+<g class="deny"><rect x="1000" y="236" width="160" height="64" rx="12" fill="none" stroke="#ff6b7a" stroke-dasharray="5 5"/>
+<text x="1018" y="264" font-size="13" fill="#ff6b7a">explorers, APIs,</text>
+<text x="1018" y="284" font-size="13" fill="#ff6b7a">analytics: blocked</text>
+<line x1="1008" y1="294" x2="1152" y2="242" stroke="#ff6b7a" stroke-width="1.5"/></g>
+<text x="48" y="324" font-size="11" fill="#8fa3b5">Addresses of the public BIP-39 test phrase, derived by the wallet’s own code (testnet paths). Never fund them.</text>
+</svg>

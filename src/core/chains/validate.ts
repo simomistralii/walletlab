@@ -23,25 +23,20 @@ export function validateAddress(chain: ChainId, mode: NetworkMode, input: string
   const family = CHAIN_DEFS[chain].family;
   if (family === 'evm') {
     if (!/^0x[0-9a-fA-F]{40}$/.test(address)) throw new AddressError('EVM addresses are 0x followed by 40 hex characters');
-    if (!isAddress(address, { strict: true })) throw new AddressError('EIP-55 checksum does not match: check the address, it may have a typo');
+    // EIP-55: all-lowercase and all-uppercase carry no checksum; mixed case must match it.
+    const body = address.slice(2);
+    if (body !== body.toUpperCase() && !isAddress(address, { strict: true })) throw new AddressError('EIP-55 checksum does not match: check the address, it may have a typo');
     return getAddress(address);
   }
   if (family === 'solana') {
-    let bytes: Uint8Array;
-    try {
-      bytes = base58check(sha256).decode(address);
-    } catch {
-      bytes = new Uint8Array(0);
-    }
     // Solana addresses are raw base58 of a 32-byte key, without a checksum.
-    if (bytes.length !== 32) {
-      try {
-        const raw = base58Decode(address);
-        if (raw.length !== 32) throw new Error('length');
-      } catch {
-        throw new AddressError('Solana addresses are base58 of a 32-byte public key');
-      }
+    let raw: Uint8Array;
+    try {
+      raw = base58Decode(address);
+    } catch {
+      throw new AddressError('Solana addresses are base58 of a 32-byte public key');
     }
+    if (raw.length !== 32) throw new AddressError('Solana addresses are base58 of a 32-byte public key');
     return address;
   }
   // Bitcoin: bech32 segwit, or base58check P2PKH/P2SH.

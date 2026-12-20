@@ -113,12 +113,16 @@ export interface PreparedTx {
 
 export interface SendResult {
   chain: ChainId;
+  /** The hash computed locally from the signed bytes, not the one the node claims. */
   hash: string;
   endpoint: string;
   broadcastAt: number;
+  /** Set when the node answered with a different hash than the one we computed. */
+  nodeHash?: string;
+  warning?: string;
 }
 
-export type HistoryKind = 'sent' | 'received' | 'contract';
+export type HistoryKind = 'sent' | 'received' | 'contract' | 'other';
 
 export interface HistoryItem {
   chain: ChainId;
@@ -132,6 +136,10 @@ export interface HistoryItem {
   confirmations?: number;
   source: 'journal' | 'node';
   note?: string;
+  /** Token transfers: the token contract, and its decimals and symbol when the node could read them. */
+  token?: { address: string; decimals?: number; symbol?: string };
+  /** Disambiguates several transfers inside one transaction. */
+  logIndex?: string;
 }
 
 export interface RpcLogEntry {

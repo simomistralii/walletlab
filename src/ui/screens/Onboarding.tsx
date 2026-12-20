@@ -27,7 +27,7 @@ export function Onboarding({ client, onDone }: { client: WalletClient; onDone: (
     setBusy(true);
     setError(null);
     try {
-      const { mnemonic: m } = await client.createWallet({ passphrase, wordCount: words, iterations: 100_000 });
+      const { mnemonic: m } = await client.createWallet({ passphrase, wordCount: words });
       setMnemonic(m);
       setMode('reveal');
     } catch (err) {
@@ -41,7 +41,7 @@ export function Onboarding({ client, onDone }: { client: WalletClient; onDone: (
     setBusy(true);
     setError(null);
     try {
-      await client.importMnemonic({ passphrase, mnemonic: imported, iterations: 100_000 });
+      await client.importMnemonic({ passphrase, mnemonic: imported });
       onDone();
     } catch (err) {
       setError((err as Error).message);
@@ -54,7 +54,7 @@ export function Onboarding({ client, onDone }: { client: WalletClient; onDone: (
     setBusy(true);
     setError(null);
     try {
-      await client.importPrivateKey({ passphrase, chain: keyChain, key: keyValue, iterations: 100_000 });
+      await client.importPrivateKey({ passphrase, chain: keyChain, key: keyValue });
       onDone();
     } catch (err) {
       setError((err as Error).message);

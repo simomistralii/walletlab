@@ -75,11 +75,11 @@ export function SendScreen({ client, initialChain, onSent }: { client: WalletCli
         ) : null}
         <label>
           To
-          <input value={to} onChange={(e) => setTo(e.target.value)} spellCheck={false} autoComplete="off" placeholder={`${def.symbol} address`} />
+          <input value={to} onChange={(e) => { setTo(e.target.value); setPrepared(null); }} spellCheck={false} autoComplete="off" placeholder={`${def.symbol} address`} />
         </label>
         <label>
           Amount ({def.symbol})
-          <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" placeholder="0.0" />
+          <input value={amount} onChange={(e) => { setAmount(e.target.value); setPrepared(null); }} inputMode="decimal" autoComplete="off" placeholder="0.0" />
         </label>
         {error ? <div className="error" role="alert">{error}</div> : null}
         <div className="row">
@@ -140,10 +140,15 @@ export function SendScreen({ client, initialChain, onSent }: { client: WalletCli
         <div className="card success" data-testid="sent">
           <h2>Broadcast</h2>
           <p>
-            The node accepted the transaction and returned a hash. That is not a confirmation: check it on a block explorer you
+            The node accepted the transaction. The id below is computed from the signed bytes, not taken from the node. It is not a confirmation: check it on a block explorer you
             trust, or wait for your own node to include it in a block.
           </p>
-          <code className="full">{result.hash}</code>
+          <code className="full" data-testid="sent-hash">{result.hash}</code>
+          {result.warning ? (
+            <div className="warn-box" role="alert">
+              {result.warning}
+            </div>
+          ) : null}
           <p className="endpoint-line">
             sent through <code>{hostOf(result.endpoint)}</code>
           </p>

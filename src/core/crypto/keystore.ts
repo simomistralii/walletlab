@@ -16,6 +16,8 @@ import { isValid } from './mnemonic';
  *   unlocked. See SECURITY.md.
  */
 export const KDF_ITERATIONS = 600_000;
+export const MIN_ITERATIONS = 100_000;
+export const MAX_ITERATIONS = 10_000_000;
 const SALT_BYTES = 16;
 const IV_BYTES = 12;
 const AAD = new TextEncoder().encode('walletlab/keystore/v1');
@@ -66,7 +68,8 @@ export async function encryptVault(payload: VaultPayload, opts: CreateVaultOptio
   assertPassphrase(opts.passphrase);
   validatePayload(payload);
   const iterations = opts.iterations ?? KDF_ITERATIONS;
-  if (iterations < 100_000) throw new Error('refusing a KDF cost below 100k iterations');
+  if (!Number.isSafeInteger(iterations) || iterations < MIN_ITERATIONS) throw new Error('refusing a KDF cost below 100k iterations');
+  if (iterations > MAX_ITERATIONS) throw new Error('refusing a KDF cost above 10M iterations');
   const salt = randomBytes(SALT_BYTES);
   const iv = randomBytes(IV_BYTES);
   const key = await deriveKey(opts.passphrase, salt, iterations);
@@ -93,7 +96,12 @@ export async function decryptVault(record: VaultRecord, passphrase: string): Pro
   const iv = base64ToBytes(record.cipher.iv);
   if (salt.length !== SALT_BYTES) throw new Error('vault salt is malformed');
   if (iv.length !== IV_BYTES) throw new Error('vault IV is malformed');
-  const key = await deriveKey(passphrase, salt, record.kdf.iterations);
+  const iterations = record.kdf.iterations;
+  // A record is data from storage: a tampered cost could make unlock hang, or make it trivial.
+  if (!Number.isSafeInteger(iterations) || iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS) {
+    throw new Error('vault KDF cost is outside the accepted range');
+  }
+  const key = await deriveKey(passphrase, salt, iterations);
   let plaintext: ArrayBuffer;
   try {
     plaintext = await subtle().decrypt(

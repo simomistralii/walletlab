@@ -1,9 +1,9 @@
-import type { ChainAdapter, SendRequest } from './adapter';
+import { reconcileHash, type ChainAdapter, type SendRequest } from './adapter';
 import { CHAIN_DEFS } from './defs';
 import { validateAddress } from './validate';
 import type { ChainSettings, HistoryItem, PreparedTx, SendResult } from '../types';
 import type { RpcPool } from '../net/pool';
-import { DUST_LIMIT, estimateVsize, signBitcoinTransaction, type BitcoinUtxo } from '../sign/bitcoin';
+import { DUST_LIMIT, estimateVsize, outputVbytes, signBitcoinTransaction, type BitcoinUtxo } from '../sign/bitcoin';
 import { formatChainAmount } from '../amounts';
 
 const SAT_PER_BTC = 100_000_000n;
@@ -42,6 +42,14 @@ async function scanUtxos(pool: RpcPool, address: string): Promise<{ utxos: Bitco
   return { utxos, total };
 }
 
+async function assertChain(pool: RpcPool, mode: ChainSettings['mode']): Promise<void> {
+  const { result } = await pool.call<{ chain: string }>('getblockchaininfo');
+  const expected = CHAIN_DEFS.btc.bitcoinChain?.[mode];
+  if (expected && result?.chain !== expected) {
+    throw new Error(`refusing to sign: the node is on Bitcoin "${String(result?.chain)}", but this wallet is configured for ${mode} ("${expected}")`);
+  }
+}
+
 export const bitcoinAdapter: ChainAdapter = {
   id: 'btc',
 
@@ -56,7 +64,7 @@ export const bitcoinAdapter: ChainAdapter = {
       chainCheck: ok ? 'ok' : 'mismatch',
       detail: ok
         ? `Bitcoin Core on ${result.chain}${result.pruned ? ' (pruned: scantxoutset still works, txindex does not)' : ''}`
-        : `this node is on "${result.chain}", not "${expected}" for the selected network; it was not used`,
+        : `this node is on "${result.chain}", not "${expected}" for the selected network; the wallet will not sign against it`,
     };
   },
 
@@ -68,6 +76,7 @@ export const bitcoinAdapter: ChainAdapter = {
   async prepare(pool, settings, address, req: SendRequest): Promise<PreparedTx> {
     const to = validateAddress('btc', settings.mode, req.to);
     const amount = BigInt(req.amountBaseUnits);
+    await assertChain(pool, settings.mode);
     if (amount < DUST_LIMIT) throw new Error(`amount is below the ${DUST_LIMIT} satoshi dust limit`);
     const warnings: string[] = [];
 
@@ -91,36 +100,42 @@ export const bitcoinAdapter: ChainAdapter = {
     const { utxos, total } = await scanUtxos(pool, address);
     if (utxos.length === 0) throw new Error('this address has no spendable UTXOs according to the node');
     const sorted = [...utxos].sort((a, b) => (b.value > a.value ? 1 : b.value < a.value ? -1 : 0));
+    const destVbytes = outputVbytes(to);
     const selected: BitcoinUtxo[] = [];
     let sum = 0n;
     let fee = 0n;
-    let hasChange = true;
+    let hasChange = false;
+    let covered = false;
     for (const utxo of sorted) {
       selected.push(utxo);
       sum += utxo.value;
-      // Try with a change output first, then without, and keep whichever the funds actually cover.
-      const vsizeWithChange = estimateVsize(selected.length, 2);
-      const vsizeNoChange = estimateVsize(selected.length, 1);
-      const feeWithChange = (BigInt(vsizeWithChange) * satPerVb10 + 9n) / 10n;
-      const feeNoChange = (BigInt(vsizeNoChange) * satPerVb10 + 9n) / 10n;
-      if (sum >= amount + feeWithChange) {
+      const feeWithChange = (BigInt(estimateVsize(selected.length, 2, destVbytes)) * satPerVb10 + 9n) / 10n;
+      const feeNoChange = (BigInt(estimateVsize(selected.length, 1, destVbytes)) * satPerVb10 + 9n) / 10n;
+      if (sum >= amount + feeWithChange && sum - amount - feeWithChange > DUST_LIMIT) {
         fee = feeWithChange;
-        hasChange = sum - amount - fee > DUST_LIMIT;
-        if (!hasChange) fee = feeNoChange;
+        hasChange = true;
+        covered = true;
         break;
       }
       if (sum >= amount + feeNoChange) {
-        fee = feeNoChange;
+        // Without a change output, whatever is left over goes to the miner. Count it as
+        // fee, so the preview shows what the transaction really pays.
+        fee = sum - amount;
         hasChange = false;
+        covered = true;
         break;
       }
     }
-    const vsize = estimateVsize(selected.length, hasChange ? 2 : 1);
-    const required = amount + fee;
-    if (sum < required) {
+    const vsize = estimateVsize(selected.length, hasChange ? 2 : 1, destVbytes);
+    const required = amount + (covered ? fee : (BigInt(estimateVsize(selected.length, 1, destVbytes)) * satPerVb10 + 9n) / 10n);
+    if (!covered) {
       throw new Error(
         `not enough funds: the address holds ${formatChainAmount(total, 'btc')} BTC, this transaction needs ${formatChainAmount(required, 'btc')} BTC including the fee`,
       );
+    }
+    const minimumFee = (BigInt(vsize) * satPerVb10 + 9n) / 10n;
+    if (!hasChange && fee > minimumFee) {
+      warnings.push(`no change output: the ${formatChainAmount(fee - minimumFee, 'btc')} BTC left over would be dust, so it is added to the fee`);
     }
     const change = sum - amount - fee;
     const changeAddress = address;
@@ -153,6 +168,7 @@ export const bitcoinAdapter: ChainAdapter = {
   },
 
   async signAndBroadcast(pool, settings, prepared, privateKey): Promise<SendResult> {
+    await assertChain(pool, settings.mode);
     const utxos = JSON.parse(prepared.params.utxos ?? '[]') as Array<{ txid: string; vout: number; value: string; scriptPubKeyHex: string }>;
     const outputs = [{ address: prepared.to, value: BigInt(prepared.params.amount ?? prepared.amountBaseUnits) }];
     const change = BigInt(prepared.params.change ?? '0');
@@ -164,7 +180,7 @@ export const bitcoinAdapter: ChainAdapter = {
       mode: settings.mode,
     });
     const { result, endpoint } = await pool.call<string>('sendrawtransaction', [signed.hex]);
-    return { chain: 'btc', hash: result, endpoint, broadcastAt: Date.now() };
+    return reconcileHash('btc', signed.txid, result, endpoint, true);
   },
 
   async history(pool, settings, address, journal): Promise<HistoryItem[]> {

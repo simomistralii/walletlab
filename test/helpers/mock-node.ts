@@ -1,5 +1,34 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import * as bitcoin from 'bitcoinjs-lib';
+import { keccak256 } from 'viem';
+import { Transaction as SolanaTransaction } from '@solana/web3.js';
+import { base58 } from '@scure/base';
+
+/** Devnet's genesis hash, so a default mock answers like the cluster the presets point at. */
+export const DEVNET_GENESIS = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
+
+/** The script an addr() descriptor locks to, the way scantxoutset reports it. */
+function scriptForDescriptor(descriptor: unknown): string {
+  const match = /^addr\((.+)\)$/.exec(String(descriptor));
+  if (!match) return '0014' + '11'.repeat(20);
+  for (const network of [bitcoin.networks.testnet, bitcoin.networks.bitcoin, bitcoin.networks.regtest]) {
+    try {
+      return Buffer.from(bitcoin.address.toOutputScript(match[1]!, network)).toString('hex');
+    } catch {
+      // try the next network
+    }
+  }
+  return '0014' + '11'.repeat(20);
+}
+
+/** What a real node answers to a broadcast: the id of the transaction it was given. */
+function realTxId(method: string, raw: unknown): string {
+  if (method === 'eth_sendRawTransaction') return keccak256(raw as `0x${string}`);
+  if (method === 'sendrawtransaction') return bitcoin.Transaction.fromHex(String(raw)).getId();
+  const tx = SolanaTransaction.from(new Uint8Array(Buffer.from(String(raw), 'base64')));
+  return base58.encode(new Uint8Array(tx.signature ?? []));
+}
 
 /**
  * A local JSON-RPC node that speaks the exact method surface this wallet uses.
@@ -19,7 +48,17 @@ export interface MockNodeOptions {
   balances?: Record<string, string>;
   solLamports?: number;
   feeRateBtcPerKvB?: number;
+  /** Answer broadcasts with this instead of the real transaction id: a lying or broken node. */
   sendResult?: string;
+  genesisHash?: string;
+  /** Override what scantxoutset reports, e.g. coins locked to someone else's script. */
+  unspents?: Array<{ txid: string; vout: number; scriptPubKey?: string; amount: number; height: number }>;
+  /** Extra eth_getLogs results, returned for every getLogs query. */
+  logs?: unknown[];
+  /** Fixed answers by method name, checked before the built-in ones. */
+  overrides?: Record<string, unknown>;
+  /** eth_call answers keyed by the 4-byte selector. */
+  ethCall?: Record<string, string>;
   failMethods?: string[];
   rpcErrorMethods?: Record<string, { code: number; message: string }>;
   delayMs?: number;
@@ -73,6 +112,7 @@ export async function startMockNode(opts: MockNodeOptions = {}): Promise<MockNod
 
     const balanceOf = (address: string, fallback: string) => opts.balances?.[address] ?? opts.balances?.['*'] ?? fallback;
     const result = (() => {
+      if (opts.overrides && method in opts.overrides) return opts.overrides[method];
       switch (method) {
         case 'eth_chainId':
           return opts.chainIdHex ?? '0xaa36a7';
@@ -92,27 +132,32 @@ export async function startMockNode(opts: MockNodeOptions = {}): Promise<MockNod
           return '0x5208';
         case 'eth_sendRawTransaction':
           broadcasts.push({ method, params, path: req.url ?? '/' });
-          return opts.sendResult ?? '0x' + 'ab'.repeat(32);
+          return opts.sendResult ?? realTxId(method, params[0]);
         case 'eth_getLogs':
-          return [];
+          return opts.logs ?? [];
+        case 'eth_call': {
+          const data = String((params[0] as { data?: string } | undefined)?.data ?? '');
+          return opts.ethCall?.[data.slice(0, 10)];
+        }
         case 'getblockchaininfo':
           return { chain: opts.bitcoinChain ?? 'test', blocks: 2_500_000, headers: 2_500_000, pruned: false };
-        case 'scantxoutset':
-          return {
-            success: true,
-            total_amount: 0.5,
-            unspents: [
-              { txid: 'aa'.repeat(32), vout: 0, scriptPubKey: '0014' + '11'.repeat(20), amount: 0.3, height: 2_400_000 },
-              { txid: 'bb'.repeat(32), vout: 1, scriptPubKey: '0014' + '11'.repeat(20), amount: 0.2, height: 2_450_000 },
-            ],
-          };
+        case 'scantxoutset': {
+          const script = scriptForDescriptor((params[1] as unknown[] | undefined)?.[0]);
+          const unspents = (opts.unspents ?? [
+            { txid: 'aa'.repeat(32), vout: 0, amount: 0.3, height: 2_400_000 },
+            { txid: 'bb'.repeat(32), vout: 1, amount: 0.2, height: 2_450_000 },
+          ]).map((u) => ({ ...u, scriptPubKey: u.scriptPubKey ?? script }));
+          return { success: true, total_amount: unspents.reduce((n, u) => n + u.amount, 0), unspents };
+        }
         case 'estimatesmartfee':
           return { feerate: opts.feeRateBtcPerKvB ?? 0.00002, blocks: 6 };
         case 'sendrawtransaction':
           broadcasts.push({ method, params, path: req.url ?? '/' });
-          return opts.sendResult ?? 'cc'.repeat(32);
+          return opts.sendResult ?? realTxId(method, params[0]);
         case 'getrawtransaction':
           return { confirmations: 3, blockhash: 'dd'.repeat(32) };
+        case 'getGenesisHash':
+          return opts.genesisHash ?? DEVNET_GENESIS;
         case 'getHealth':
           return 'ok';
         case 'getVersion':
@@ -127,7 +172,7 @@ export async function startMockNode(opts: MockNodeOptions = {}): Promise<MockNod
           return { context: { slot: 123_456 }, value: 5000 };
         case 'sendRawTransaction':
           broadcasts.push({ method, params, path: req.url ?? '/' });
-          return opts.sendResult ?? '5' + 'sig'.padEnd(86, 'x');
+          return opts.sendResult ?? realTxId(method, params[0]);
         case 'getSignaturesForAddress':
           return [
             { signature: 'sig-in-1', slot: 123_000, blockTime: 1_766_000_000, err: null },

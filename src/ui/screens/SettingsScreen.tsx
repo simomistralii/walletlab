@@ -2,16 +2,8 @@ import { useState } from 'react';
 import { CHAIN_DEFS } from '../../core/chains/defs';
 import type { WalletClient } from '../../core/client';
 import type { ChainId, NetworkMode } from '../../core/types';
-import { hostOf } from '../format';
+import { hostOf, isLocalEndpoint } from '../format';
 
-function thirdParty(url: string): boolean {
-  try {
-    const host = new URL(url).hostname;
-    return !(host === '127.0.0.1' || host === 'localhost' || host === '::1');
-  } catch {
-    return true;
-  }
-}
 
 export function SettingsScreen({ client, onChange }: { client: WalletClient; onChange: () => void }) {
   const settings = client.getSettings();
@@ -72,7 +64,7 @@ export function SettingsScreen({ client, onChange }: { client: WalletClient; onC
                       <code>{e.url}</code>
                       <div className="row">
                         {e.label ? <span className="muted">{e.label}</span> : null}
-                        {thirdParty(e.url) ? <span className="tag warn">third-party public endpoint</span> : <span className="tag">local</span>}
+                        {!isLocalEndpoint(e.url) ? <span className="tag warn">third-party public endpoint</span> : <span className="tag">local</span>}
                         <span className="muted">priority {index + 1}</span>
                       </div>
                     </div>

@@ -1,0 +1,15 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      crypto:
+        patterns: ["@noble/*", "@scure/*", "bitcoinjs-lib", "viem", "@solana/*"]
+      build-and-test:
+        patterns: ["vite", "vitest", "@vitejs/*", "typescript", "@playwright/test", "@types/*", "jsdom", "fake-indexeddb"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly

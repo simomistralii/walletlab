@@ -1,0 +1,28 @@
+name: Wrong balance, fee or transaction
+description: A number the wallet showed does not match what your node or the chain says.
+labels: [correctness]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Addresses and transaction ids are public, so they are fine to paste. Keys and phrases are not.
+  - type: dropdown
+    id: chain
+    attributes:
+      label: Chain
+      options: [Bitcoin, Ethereum, BNB Smart Chain, Polygon, Solana]
+    validations:
+      required: true
+  - type: textarea
+    id: shown
+    attributes:
+      label: What the wallet showed
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What the node says instead
+      description: The RPC call and its answer, for example the output of `cast balance` or `bitcoin-cli scantxoutset`.
+    validations:
+      required: true

@@ -8,6 +8,8 @@ export interface SolanaTransferFields {
 }
 
 export async function buildSolanaTransfer(fields: SolanaTransferFields, privateKey: Uint8Array): Promise<Transaction> {
+  // Number() past 2^53 would silently sign a different amount than the preview showed.
+  if (fields.lamports <= 0n || fields.lamports > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('lamports out of range');
   const keypair = await Keypair.fromSeed(privateKey);
   const tx = new Transaction().add(
     SystemProgram.transfer({

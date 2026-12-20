@@ -2,8 +2,17 @@ import { useCallback, useEffect, useState } from 'react';
 import { CHAIN_DEFS } from '../../core/chains/defs';
 import type { WalletClient } from '../../core/client';
 import type { ChainId, HistoryItem } from '../../core/types';
-import { formatChainAmount } from '../../core/amounts';
+import { formatAmount, formatChainAmount } from '../../core/amounts';
 import { shorten, timeAgo } from '../format';
+
+/** A token amount is in the token's own units, never the chain's coin. */
+function amountLabel(item: HistoryItem, chain: ChainId, nativeSymbol: string): string {
+  if (!item.amountBaseUnits) return '';
+  if (!item.token) return `${formatChainAmount(item.amountBaseUnits, chain)} ${nativeSymbol}`;
+  const symbol = item.token.symbol ?? `token ${shorten(item.token.address, 6, 4)}`;
+  if (item.token.decimals === undefined) return `${item.amountBaseUnits} base units of ${symbol}`;
+  return `${formatAmount(BigInt(item.amountBaseUnits), item.token.decimals)} ${symbol}`;
+}
 
 export function HistoryScreen({ client }: { client: WalletClient }) {
   const accounts = client.accounts();
@@ -49,7 +58,7 @@ export function HistoryScreen({ client }: { client: WalletClient }) {
         </div>
         <p className="hint">
           {def.family === 'evm'
-            ? 'EVM nodes cannot list the history of an address. This shows what this device sent, plus ERC-20 transfers found in the last blocks by eth_getLogs. Native transfers made elsewhere will not appear.'
+            ? 'EVM nodes cannot list the history of an address. This shows what this device sent, plus ERC-20 transfers found in the last blocks by eth_getLogs, in each token’s own units. Native transfers made elsewhere will not appear.'
             : def.family === 'bitcoin'
               ? 'A Bitcoin node without a wallet index cannot list an address history. This shows what this device sent, with confirmations read back from the node.'
               : 'Signatures for this address come from getSignaturesForAddress on your node.'}
@@ -66,11 +75,12 @@ export function HistoryScreen({ client }: { client: WalletClient }) {
               </div>
               <div className="row spread">
                 <span>
-                  {item.kind === 'sent' ? 'sent to' : item.kind === 'contract' ? 'token transfer' : 'transaction'}{' '}
+                  {item.token ? 'token ' : ''}
+                  {item.kind === 'sent' ? 'sent to' : item.kind === 'received' ? 'received from' : 'transaction'}{' '}
                   {item.counterparty ? <code>{shorten(item.counterparty, 8, 6)}</code> : null}
                 </span>
                 <span>
-                  {item.amountBaseUnits ? `${formatChainAmount(item.amountBaseUnits, chain)} ${def.symbol}` : ''}
+                  {item.amountBaseUnits ? amountLabel(item, chain, def.symbol) : ''}
                 </span>
               </div>
               <code className="full small">{item.hash}</code>

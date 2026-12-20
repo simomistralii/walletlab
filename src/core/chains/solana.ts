@@ -1,11 +1,39 @@
-import type { ChainAdapter, SendRequest } from './adapter';
+import { reconcileHash, type ChainAdapter, type SendRequest } from './adapter';
 import { validateAddress } from './validate';
-import type { ChainSettings, HistoryItem, PreparedTx, SendResult } from '../types';
+import type { ChainSettings, HistoryItem, NetworkMode, PreparedTx, SendResult } from '../types';
 import type { RpcPool } from '../net/pool';
 import { signSolanaTransfer, solanaMessageForFee } from '../sign/solana';
 import { formatChainAmount } from '../amounts';
 
 const DEFAULT_FEE = 5000n;
+
+/**
+ * Solana transactions carry no chain id: the same signature is valid on any cluster
+ * that knows the blockhash. The genesis hash is how a node says which cluster it is.
+ */
+export const SOLANA_GENESIS = {
+  mainnet: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d',
+  devnet: 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG',
+  testnet: '4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY',
+} as const;
+
+/** Which cluster a genesis hash names, and whether it is acceptable for the configured mode. */
+export function classifyGenesis(mode: NetworkMode, genesis: string): { ok: boolean; cluster: string } {
+  const cluster =
+    genesis === SOLANA_GENESIS.mainnet ? 'mainnet-beta' : genesis === SOLANA_GENESIS.devnet ? 'devnet' : genesis === SOLANA_GENESIS.testnet ? 'testnet' : 'a local or private cluster';
+  // Testnet mode accepts devnet, testnet and a local validator (which has its own genesis), never mainnet.
+  const ok = mode === 'mainnet' ? cluster === 'mainnet-beta' : cluster !== 'mainnet-beta';
+  return { ok, cluster };
+}
+
+async function assertCluster(pool: RpcPool, mode: NetworkMode): Promise<string> {
+  const { result } = await pool.call<string>('getGenesisHash');
+  const { ok, cluster } = classifyGenesis(mode, String(result));
+  if (!ok) {
+    throw new Error(`refusing to sign: the node is on Solana ${cluster}, but this wallet is configured for ${mode}`);
+  }
+  return cluster;
+}
 
 interface SignatureInfo {
   signature: string;
@@ -19,16 +47,20 @@ export const solanaAdapter: ChainAdapter = {
   id: 'sol',
 
   async health(pool, settings) {
+    const genesis = await pool.call<string>('getGenesisHash');
+    const { ok, cluster } = classifyGenesis(settings.mode, String(genesis.result));
     const health = await pool.call<string>('getHealth');
     const version = await pool.call<{ 'solana-core'?: string }>('getVersion');
     const slot = await pool.call<number>('getSlot');
-    const ok = health.result === 'ok';
-    pool.markChainCheck(ok ? 'ok' : 'mismatch', ok ? undefined : `node health is "${health.result}"`);
+    pool.markChainCheck(ok ? 'ok' : 'mismatch', ok ? undefined : `node is on Solana ${cluster}, expected ${settings.mode === 'mainnet' ? 'mainnet-beta' : 'devnet, testnet or a local validator'}`);
+    const healthy = health.result === 'ok';
     return {
-      ok,
+      ok: ok && healthy,
       height: String(slot.result),
       chainCheck: ok ? 'ok' : 'mismatch',
-      detail: ok ? `Solana node ${version.result?.['solana-core'] ?? ''} on ${settings.mode === 'testnet' ? 'devnet' : 'mainnet-beta'}`.trim() : `node health: ${health.result}`,
+      detail: !ok
+        ? `this endpoint is Solana ${cluster}, not the ${settings.mode} configured here; the wallet will not sign against it`
+        : `Solana node ${version.result?.['solana-core'] ?? ''} on ${cluster}${healthy ? '' : ` (node health: ${String(health.result)})`}`.replace('  ', ' '),
     };
   },
 
@@ -40,6 +72,8 @@ export const solanaAdapter: ChainAdapter = {
   async prepare(pool, settings, address, req: SendRequest): Promise<PreparedTx> {
     const to = validateAddress('sol', settings.mode, req.to);
     const lamports = BigInt(req.amountBaseUnits);
+    if (lamports > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('amount is too large to transfer in one Solana instruction here');
+    await assertCluster(pool, settings.mode);
     const blockhashRes = await pool.call<{ value: { blockhash: string; lastValidBlockHeight: number } }>('getLatestBlockhash', [
       { commitment: 'confirmed' },
     ]);
@@ -79,6 +113,8 @@ export const solanaAdapter: ChainAdapter = {
   },
 
   async signAndBroadcast(pool, settings, prepared, privateKey): Promise<SendResult> {
+    // The endpoint can change between the preview and the signature (fallback, settings), so check again.
+    await assertCluster(pool, settings.mode);
     const signed = await signSolanaTransfer(
       {
         to: prepared.to,
@@ -88,7 +124,7 @@ export const solanaAdapter: ChainAdapter = {
       privateKey,
     );
     const { result, endpoint } = await pool.call<string>('sendRawTransaction', [signed.base64, { encoding: 'base64', preflightCommitment: 'confirmed' }]);
-    return { chain: 'sol', hash: result, endpoint, broadcastAt: Date.now() };
+    return reconcileHash('sol', signed.signature, result, endpoint, false);
   },
 
   async history(pool, settings, address, journal): Promise<HistoryItem[]> {
@@ -98,6 +134,7 @@ export const solanaAdapter: ChainAdapter = {
       for (const sig of result) {
         let amount: string | undefined;
         let counterparty: string | undefined;
+        let kind: HistoryItem['kind'] = 'other';
         try {
           const tx = await pool.call<{
             meta?: { preBalances: number[]; postBalances: number[]; err?: unknown } | null;
@@ -107,9 +144,19 @@ export const solanaAdapter: ChainAdapter = {
           const index = keys.indexOf(address);
           const meta = tx.result.meta;
           if (index >= 0 && meta) {
-            const delta = BigInt(meta.postBalances[index] ?? 0) - BigInt(meta.preBalances[index] ?? 0);
+            const deltaOf = (i: number) => BigInt(meta.postBalances[i] ?? 0) - BigInt(meta.preBalances[i] ?? 0);
+            const delta = deltaOf(index);
             amount = (delta < 0n ? -delta : delta).toString();
-            counterparty = keys.find((k, i) => i !== index && i !== 0);
+            kind = delta < 0n ? 'sent' : delta > 0n ? 'received' : 'other';
+            // The counterparty is the account whose balance moved the other way the most.
+            let best: { key: string; moved: bigint } | undefined;
+            keys.forEach((key, i) => {
+              if (i === index) return;
+              const d = deltaOf(i);
+              const moved = delta < 0n ? d : -d;
+              if (moved > 0n && (!best || moved > best.moved)) best = { key, moved };
+            });
+            counterparty = best?.key;
           }
         } catch {
           // getTransaction can be pruned on a public endpoint; the signature is still worth showing.
@@ -117,7 +164,7 @@ export const solanaAdapter: ChainAdapter = {
         items.push({
           chain: 'sol',
           hash: sig.signature,
-          kind: 'unknown' as never,
+          kind,
           ...(counterparty ? { counterparty } : {}),
           ...(amount ? { amountBaseUnits: amount } : {}),
           ...(sig.blockTime ? { at: sig.blockTime * 1000 } : {}),

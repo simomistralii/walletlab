@@ -194,3 +194,39 @@ test('the built page allows no outside scripts and no WebAssembly', async ({ req
   expect(html).not.toMatch(/<script[^>]+src="https?:/);
   expect(html).not.toMatch(/<link[^>]+href="https?:/);
 });
+
+test('locks itself after the idle period, and a wipe leaves nothing behind', async ({ page }) => {
+  // Closes #5. The page clock is faked so the 15-minute idle timer can be skipped.
+  await page.clock.install();
+  const n = await node();
+  await createWallet(page, PASS);
+  await useMockNode(page, n.url, PASS);
+  await expect(page.getByTestId('card-btc')).toBeVisible();
+
+  await page.clock.fastForward('16:00');
+  await expect(page.locator('p.lede')).toContainText('Locked.', { timeout: 20_000 });
+  await expect(page.getByTestId('card-btc')).toHaveCount(0);
+
+  page.once('dialog', (dialog) => void dialog.accept());
+  await page.getByRole('button', { name: 'Delete the wallet from this device' }).click();
+  await expect(page.getByRole('button', { name: /Create a wallet/ })).toBeVisible();
+  const left = await page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((resolve, reject) => {
+      const req = indexedDB.open('walletlab', 1);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const count = (store: string) =>
+      new Promise<number>((resolve, reject) => {
+        const r = db.transaction(store, 'readonly').objectStore(store).count();
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+      });
+    const out = { vault: await count('vault'), settings: await count('settings'), journal: await count('journal'), rpclog: await count('rpclog') };
+    db.close();
+    return out;
+  });
+  expect(left).toEqual({ vault: 0, settings: 0, journal: 0, rpclog: 0 });
+  await page.reload();
+  await expect(page.getByRole('button', { name: /Create a wallet/ })).toBeVisible();
+});

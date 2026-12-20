@@ -48,6 +48,12 @@ So the honest summary is: **encryption at rest protects a stolen disk, not a hos
 
 The app reduces the first by showing the endpoint that answered and the chain check, and the third by defaulting to your own node. It cannot remove them.
 
-## Reporting
+## Reporting a vulnerability
 
-This is a personal project; there is no bug bounty. If you find something, open an issue without a proof-of-concept that puts funds at risk.
+Use GitHub's private vulnerability reporting: the **Security** tab of this repository,
+then **Report a vulnerability**. If that button is not shown, email **iamsimoka@gmail.com** with the
+subject `[security] walletlab`. Please do not open a public issue for a vulnerability.
+This is a personal project; there is no bug bounty. Never include a real seed phrase or a
+proof of concept that puts funds at risk.
+
+The [shared security policy](https://github.com/simomistralii/.github/blob/main/SECURITY.md) says what to include and what happens next.

@@ -36,6 +36,18 @@ export async function startMockNode(opts: MockNodeOptions = {}): Promise<MockNod
   const calls: MockCall[] = [];
   const broadcasts: MockCall[] = [];
   const server: Server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
+    // A real JSON-RPC node answers CORS preflights; without this the browser refuses the call.
+    const cors = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-methods': 'POST, OPTIONS',
+      'access-control-allow-headers': 'content-type',
+      'access-control-max-age': '600',
+    };
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, cors);
+      res.end();
+      return;
+    }
     const chunks: Buffer[] = [];
     for await (const chunk of req) chunks.push(chunk as Buffer);
     const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}') as {
@@ -48,11 +60,11 @@ export async function startMockNode(opts: MockNodeOptions = {}): Promise<MockNod
     calls.push({ method, params, path: req.url ?? '/' });
     if (opts.delayMs) await new Promise((r) => setTimeout(r, opts.delayMs));
     const respond = (payload: unknown, status = 200) => {
-      res.writeHead(status, { 'content-type': 'application/json' });
+      res.writeHead(status, { 'content-type': 'application/json', ...cors });
       res.end(JSON.stringify(payload));
     };
     if (opts.failMethods?.includes(method)) {
-      res.writeHead(500, { 'content-type': 'text/plain' });
+      res.writeHead(500, { 'content-type': 'text/plain', ...cors });
       res.end('upstream unavailable');
       return;
     }

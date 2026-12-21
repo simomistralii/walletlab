@@ -12,9 +12,9 @@ export class AddressError extends Error {
   }
 }
 
-const BTC_HRP: Record<NetworkMode, string> = { mainnet: 'bc', testnet: 'tb' };
-const BTC_P2PKH: Record<NetworkMode, number> = { mainnet: 0x00, testnet: 0x6f };
-const BTC_P2SH: Record<NetworkMode, number> = { mainnet: 0x05, testnet: 0xc4 };
+const BTC_HRP: Record<NetworkMode, string> = { mainnet: 'bc', testnet: 'tb', regtest: 'bcrt' };
+const BTC_P2PKH: Record<NetworkMode, number> = { mainnet: 0x00, testnet: 0x6f, regtest: 0x6f };
+const BTC_P2SH: Record<NetworkMode, number> = { mainnet: 0x05, testnet: 0xc4, regtest: 0xc4 };
 
 /** Validate a destination address for a chain and network, and return it in canonical form. */
 export function validateAddress(chain: ChainId, mode: NetworkMode, input: string): string {
@@ -40,7 +40,7 @@ export function validateAddress(chain: ChainId, mode: NetworkMode, input: string
     return address;
   }
   // Bitcoin: bech32 segwit, or base58check P2PKH/P2SH.
-  if (/^(bc|tb)1/i.test(address)) {
+  if (/^(bc|tb|bcrt)1/i.test(address)) {
     let decoded;
     try {
       decoded = decodeSegwitAddress(address);

@@ -171,6 +171,7 @@ export async function startMockNode(opts: MockNodeOptions = {}): Promise<MockNod
         case 'getFeeForMessage':
           return { context: { slot: 123_456 }, value: 5000 };
         case 'sendRawTransaction':
+        case 'sendTransaction':
           broadcasts.push({ method, params, path: req.url ?? '/' });
           return opts.sendResult ?? realTxId(method, params[0]);
         case 'getSignaturesForAddress':

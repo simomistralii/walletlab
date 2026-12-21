@@ -70,7 +70,18 @@ export async function rpcCall<T = unknown>(opts: RpcCallOptions): Promise<T> {
     }
     throw new TransportError('network', `${method} failed to reach ${url}: ${e?.message ?? String(err)}`);
   }
-  if (!res.ok) throw new TransportError('http', `${method} returned HTTP ${res.status}`, res.status);
+  if (!res.ok) {
+    // Bitcoin Core (and some EVM nodes) answer JSON-RPC errors with HTTP 500 and a
+    // proper error body. Keep that message: "HTTP 500" alone tells the user nothing.
+    let detail: { error?: { code?: number; message?: string; data?: unknown } } | undefined;
+    try {
+      detail = (await res.json()) as { error?: { code?: number; message?: string; data?: unknown } };
+    } catch {
+      detail = undefined;
+    }
+    if (detail?.error) throw new JsonRpcError(Number(detail.error.code ?? 0), String(detail.error.message ?? 'JSON-RPC error'), detail.error.data);
+    throw new TransportError('http', `${method} returned HTTP ${res.status}`, res.status);
+  }
   let body: unknown;
   try {
     body = await res.json();

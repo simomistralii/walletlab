@@ -89,7 +89,7 @@ describe('wallet client', () => {
     await client.send('sol', sol);
     const btc = await client.prepareSend('btc', 'tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl', '0.001');
     await client.send('btc', btc);
-    expect(mock.broadcasts.map((b) => b.method)).toEqual(['sendRawTransaction', 'sendrawtransaction']);
+    expect(mock.broadcasts.map((b) => b.method)).toEqual(['sendTransaction', 'sendrawtransaction']);
   });
 
   it('persists settings and the RPC log across clients', async () => {

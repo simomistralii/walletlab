@@ -6,6 +6,7 @@ import { derDecodeSignature } from './der';
 export const BTC_NETWORK: Record<NetworkMode, bitcoin.Network> = {
   mainnet: bitcoin.networks.bitcoin,
   testnet: bitcoin.networks.testnet,
+  regtest: bitcoin.networks.regtest,
 };
 
 export interface BitcoinUtxo {
@@ -54,7 +55,10 @@ function makeSigner(privateKey: Uint8Array, network: bitcoin.Network) {
     network,
     sign(hash: Uint8Array): Uint8Array {
       // bitcoinjs v7 takes the 64-byte compact form and DER-encodes it itself.
-      return secp256k1.sign(hash, privateKey, { lowS: true });
+      // prehash must be false: the sighash is already a digest, and noble v2 would
+      // otherwise SHA-256 it a second time (a signature that verifies against noble
+      // and is rejected by Bitcoin Core).
+      return secp256k1.sign(hash, privateKey, { lowS: true, prehash: false });
     },
   };
 }
@@ -62,7 +66,7 @@ function makeSigner(privateKey: Uint8Array, network: bitcoin.Network) {
 export function verifySignature(msghash: Uint8Array, pubkey: Uint8Array, signature: Uint8Array): boolean {
   try {
     const compact = signature.length === 64 ? signature : derDecodeSignature(signature);
-    return secp256k1.verify(compact, msghash, pubkey, { lowS: true });
+    return secp256k1.verify(compact, msghash, pubkey, { lowS: true, prehash: false });
   } catch {
     return false;
   }

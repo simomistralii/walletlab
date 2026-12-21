@@ -2,6 +2,7 @@ import { reconcileHash, type ChainAdapter, type SendRequest } from './adapter';
 import { validateAddress } from './validate';
 import type { ChainSettings, HistoryItem, NetworkMode, PreparedTx, SendResult } from '../types';
 import type { RpcPool } from '../net/pool';
+import { JsonRpcError } from '../net/jsonrpc';
 import { signSolanaTransfer, solanaMessageForFee } from '../sign/solana';
 import { formatChainAmount } from '../amounts';
 
@@ -43,6 +44,26 @@ interface SignatureInfo {
   memo?: string | null;
 }
 
+/**
+ * Broadcast a signed Solana transaction.
+ *
+ * Agave removed the `sendRawTransaction` alias at some point before 4.4: a current
+ * solana-test-validator answers -32601 Method not found for it and takes the
+ * transaction through `sendTransaction`. Older nodes only know the old name, so
+ * try the current one first and fall back once, only on that specific error.
+ */
+async function sendRaw(pool: RpcPool, base64: string): Promise<{ result: string; endpoint: string }> {
+  const params = [base64, { encoding: 'base64', preflightCommitment: 'confirmed' }];
+  try {
+    return await pool.call<string>('sendTransaction', params);
+  } catch (err) {
+    if (err instanceof JsonRpcError && err.code === -32601) {
+      return await pool.call<string>('sendRawTransaction', params);
+    }
+    throw err;
+  }
+}
+
 export const solanaAdapter: ChainAdapter = {
   id: 'sol',
 
@@ -65,7 +86,7 @@ export const solanaAdapter: ChainAdapter = {
   },
 
   async balance(pool, _settings, address) {
-    const { result } = await pool.call<{ context: unknown; value: number }>('getBalance', [address]);
+    const { result } = await pool.call<{ context: unknown; value: number }>('getBalance', [address, { commitment: 'confirmed' }]);
     return { baseUnits: String(result.value), detail: 'getBalance' };
   },
 
@@ -87,7 +108,7 @@ export const solanaAdapter: ChainAdapter = {
     } catch {
       warnings.push('the node would not price the message; the 5,000 lamport base fee was assumed');
     }
-    const bal = await pool.call<{ value: number }>('getBalance', [address]);
+    const bal = await pool.call<{ value: number }>('getBalance', [address, { commitment: 'confirmed' }]);
     const balance = BigInt(bal.result.value);
     if (balance < lamports + fee) {
       warnings.push(`balance ${formatChainAmount(balance, 'sol')} SOL is below amount + fee (${formatChainAmount(lamports + fee, 'sol')})`);
@@ -123,7 +144,7 @@ export const solanaAdapter: ChainAdapter = {
       },
       privateKey,
     );
-    const { result, endpoint } = await pool.call<string>('sendRawTransaction', [signed.base64, { encoding: 'base64', preflightCommitment: 'confirmed' }]);
+    const { result, endpoint } = await sendRaw(pool, signed.base64);
     return reconcileHash('sol', signed.signature, result, endpoint, false);
   },
 

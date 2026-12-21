@@ -13,8 +13,9 @@ import { derivePath } from './slip10';
 const BTC_NETWORK: Record<NetworkMode, bitcoin.Network> = {
   mainnet: bitcoin.networks.bitcoin,
   testnet: bitcoin.networks.testnet,
+  regtest: bitcoin.networks.regtest,
 };
-const BTC_HRP: Record<NetworkMode, string> = { mainnet: 'bc', testnet: 'tb' };
+const BTC_HRP: Record<NetworkMode, string> = { mainnet: 'bc', testnet: 'tb', regtest: 'bcrt' };
 
 export function btcAddressFromPubkey(pubkey: Uint8Array, mode: NetworkMode): string {
   if (pubkey.length !== 33) throw new Error('expected a compressed 33-byte public key');

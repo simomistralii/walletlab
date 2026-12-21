@@ -1,6 +1,6 @@
 export type ChainId = 'btc' | 'eth' | 'bnb' | 'pol' | 'sol';
 export type ChainFamily = 'bitcoin' | 'evm' | 'solana';
-export type NetworkMode = 'testnet' | 'mainnet';
+export type NetworkMode = 'testnet' | 'mainnet' | 'regtest';
 
 export interface Endpoint {
   /** Stable id, also the key used in status maps. */

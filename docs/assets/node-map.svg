@@ -64,7 +64,7 @@
 <text x="650" y="464" font-size="12" fill="#e8f1f8" class="mono">getFeeForMessage</text>
 <text x="650" y="479" font-size="12" fill="#e8f1f8" class="mono">getBalance</text>
 <text x="846" y="434" font-size="12" fill="#e8f1f8" class="mono">getGenesisHash</text>
-<text x="846" y="449" font-size="12" fill="#f0b429" class="mono">sendRawTransaction</text>
+<text x="846" y="449" font-size="12" fill="#f0b429" class="mono">sendTransaction</text>
 <text x="1042" y="434" font-size="12" fill="#e8f1f8" class="mono">getSignaturesForAddress</text>
 <text x="1042" y="449" font-size="12" fill="#e8f1f8" class="mono">getTransaction</text>
 <text x="30" y="562" font-size="12" fill="#8fa3b5">Amber: the only call that carries a signed transaction. The private key never leaves the page.</text>

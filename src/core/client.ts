@@ -12,6 +12,7 @@ import type {
   ChainId,
   ChainSettings,
   ChainStatus,
+  NetworkMode,
   HistoryItem,
   PreparedTx,
   RpcLogEntry,
@@ -87,7 +88,7 @@ export class WalletClient {
       if (!s) continue;
       chains[id] = {
         chain: id,
-        mode: s.mode === 'mainnet' ? 'mainnet' : 'testnet',
+        mode: s.mode === 'mainnet' ? 'mainnet' : s.mode === 'regtest' ? 'regtest' : 'testnet',
         endpoints: Array.isArray(s.endpoints) ? s.endpoints.filter((e) => typeof e?.url === 'string') : chains[id].endpoints,
         logScanBlocks: typeof s.logScanBlocks === 'number' ? s.logScanBlocks : chains[id].logScanBlocks,
       };
@@ -295,7 +296,7 @@ export class WalletClient {
     this.emit();
   }
 
-  async setMode(chain: ChainId, mode: 'testnet' | 'mainnet'): Promise<void> {
+  async setMode(chain: ChainId, mode: NetworkMode): Promise<void> {
     const presets = CHAIN_DEFS[chain].presets[mode].map((e) => ({ ...e }));
     await this.updateChainSettings(chain, { mode, endpoints: presets });
   }

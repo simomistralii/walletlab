@@ -41,7 +41,7 @@ export function SettingsScreen({ client, onChange }: { client: WalletClient; onC
               <header className="row spread">
                 <h3>{def.name}</h3>
                 <div className="row">
-                  {(['testnet', 'mainnet'] as NetworkMode[]).map((mode) => (
+                  {(['testnet', 'mainnet', ...(chain === 'btc' ? ['regtest'] : [])] as NetworkMode[]).map((mode) => (
                     <button
                       key={mode}
                       type="button"

@@ -1,6 +1,6 @@
 {
   "name": "walletlab",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Non-custodial multi-chain wallet UI that talks only to blockchain nodes you configure. No explorers, no hosted providers, no telemetry.",

@@ -25,7 +25,7 @@
     "figures": "WALLETLAB_WRITE_FIGURES=1 vitest run test/figures.test.ts"
   },
   "dependencies": {
-    "@noble/curves": "^2.5.1",
+    "@noble/curves": "^2.5.2",
     "@noble/hashes": "^2.5.1",
     "@scure/base": "^2.5.1",
     "@scure/bip32": "^2.5.0",
@@ -35,7 +35,7 @@
     "ed25519-hd-key": "^2.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "viem": "^2.58.14"
+    "viem": "^2.58.15"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.0",
